@@ -164,10 +164,12 @@ function baseModule(m, run, ctx) {
   const ct = P.carcassTop;
   const handleless = !handles;
 
+  g.add(boxMM(-w / 2, w / 2, 0, pl, NORM.wallGap, FZ1 - 0.06, M.plinth));
+  if (m.openEnd) return endShelfModule(g, m, run, ctx); // offenes Regal: kein geschlossener Korpus
+
   // Beim Spülenschrank endet der Korpus unter dem Becken (sonst verdeckt er es von oben)
   const carcTop = m.type === 'sink' ? P.worktopHeight - NORM.sinkBasin.depth - 0.01 : ct;
   g.add(boxMM(-w / 2 + 0.0005, w / 2 - 0.0005, pl, carcTop, NORM.wallGap, FZ0, M.carcass));
-  g.add(boxMM(-w / 2, w / 2, 0, pl, NORM.wallGap, FZ1 - 0.06, M.plinth));
 
   let xr = [-w / 2, w / 2];
   if (m.type === 'corner') {
@@ -219,6 +221,30 @@ function baseModule(m, run, ctx) {
 
   if (m.type === 'sink') addSink(g, m, run, ctx);
   if (m.hob) addHob(g, m, run, ctx);
+  return g;
+}
+
+/** Offenes Regal am Zeilenende (Öffnung zeigt in Laufrichtung → Esszimmer) */
+function endShelfModule(g, m, run, ctx) {
+  const { P, M } = ctx;
+  const w = m.w;
+  const pl = P.plinth;
+  const ct = P.carcassTop;
+  const t = 0.019;
+  const s = run.sign; // Öffnung bei lokal x = +s·w/2
+  const closedX = -s * w / 2;
+  // Rahmen
+  g.add(boxMM(Math.min(closedX, closedX + s * t), Math.max(closedX, closedX + s * t), pl, ct, NORM.wallGap, FZ1, M.front));
+  g.add(boxMM(-w / 2, w / 2, pl, pl + t, NORM.wallGap, FZ1, M.front));
+  g.add(boxMM(-w / 2, w / 2, ct - t, ct, NORM.wallGap, FZ1, M.front));
+  g.add(boxMM(-w / 2, w / 2, pl, ct, FZ1 - t, FZ1, M.front)); // Seite zur Küche (verdeckt)
+  g.add(boxMM(-w / 2, w / 2, pl, ct, NORM.wallGap, NORM.wallGap + 0.01, M.accent)); // Rückwand
+  // Regalböden in Eiche
+  const inner = ct - pl - 2 * t;
+  for (const f of [1 / 3, 2 / 3]) {
+    const y = pl + t + inner * f;
+    g.add(boxMM(-w / 2 + 0.02, w / 2 - 0.005, y - 0.012, y + 0.012, NORM.wallGap + 0.01, FZ1 - t, M.accent));
+  }
   return g;
 }
 
@@ -483,16 +509,24 @@ function cornerSinkMesh(it, ctx) {
   const diag = (k) => [[0.01, 0.01], [c, 0.01], [c, c + d - k - c], [c + d - k - c, c], [0.01, c]];
   // Front-Diagonale x + z = c + d; Korpus 3,5 cm, Sockel 9 cm dahinter
   const s2 = Math.SQRT2;
-  g.add(slabFromPoly(diag(0.035 * s2), [], ct - pl, ct, M.carcass));
+  // Korpus endet unter dem Becken (sonst verdeckt er es von oben)
+  const carcTop = wTop - NORM.sinkBasin.depth - 0.01;
+  g.add(slabFromPoly(diag(0.035 * s2), [], carcTop - pl, carcTop, M.carcass));
   g.add(slabFromPoly(diag(0.09 * s2), [], pl, pl, M.plinth));
   // schräge Tür
   const k = (c + d - 0.035 * s2) / 2; // Mitte der Korpus-Diagonale
   const len = (c - (c + d - 0.035 * s2 - c)) * s2;
   const door = new THREE.Group();
-  door.add(boxMM(-len / 2 + 0.004, len / 2 - 0.004, pl + 0.003, ct - 0.004, 0, NORM.frontThickness, M.front));
-  door.add(boxMM(-0.15, 0.15, ct - 0.06, ct - 0.048, NORM.frontThickness + 0.018, NORM.frontThickness + 0.03, M.handle));
-  door.add(boxMM(-0.14, -0.13, ct - 0.058, ct - 0.05, NORM.frontThickness, NORM.frontThickness + 0.018, M.handle));
-  door.add(boxMM(0.13, 0.14, ct - 0.058, ct - 0.05, NORM.frontThickness, NORM.frontThickness + 0.018, M.handle));
+  const handleless = !ctx.handles;
+  const doorTop = handleless ? ct - NORM.gola : ct - 0.004;
+  door.add(boxMM(-len / 2 + 0.004, len / 2 - 0.004, pl + 0.003, doorTop, 0, NORM.frontThickness, M.front));
+  if (handleless) {
+    door.add(boxMM(-len / 2, len / 2, doorTop, ct, -0.001, 0.006, M.gola));
+  } else {
+    door.add(boxMM(-0.15, 0.15, ct - 0.06, ct - 0.048, NORM.frontThickness + 0.018, NORM.frontThickness + 0.03, M.handle));
+    door.add(boxMM(-0.14, -0.13, ct - 0.058, ct - 0.05, NORM.frontThickness, NORM.frontThickness + 0.018, M.handle));
+    door.add(boxMM(0.13, 0.14, ct - 0.058, ct - 0.05, NORM.frontThickness, NORM.frontThickness + 0.018, M.handle));
+  }
   door.position.set(k, 0, k);
   door.rotation.y = Math.PI / 4;
   g.add(door);
@@ -504,19 +538,21 @@ function cornerSinkMesh(it, ctx) {
   basin.castShadow = false;
   bg.add(basin);
   bg.add(cyl(0.035, 0.035, 0.004, M.faucet, 0, wTop - depth + 0.003, 0));
-  const ow = bw + 0.2;
-  const od = bd + 0.1;
-  const rim = slabFromPoly(
-    [[-ow / 2, -od / 2], [ow / 2, -od / 2], [ow / 2, od / 2], [-ow / 2, od / 2]],
-    [[[-bw / 2, -bd / 2], [bw / 2, -bd / 2], [bw / 2, bd / 2], [-bw / 2, bd / 2]]],
-    0.004, wTop + 0.004, M.sinkTop,
-  );
-  bg.add(rim);
+  if (it.inset) {
+    const ow = bw + 0.2;
+    const od = bd + 0.1;
+    const rim = slabFromPoly(
+      [[-ow / 2, -od / 2], [ow / 2, -od / 2], [ow / 2, od / 2], [-ow / 2, od / 2]],
+      [[[-bw / 2, -bd / 2], [bw / 2, -bd / 2], [bw / 2, bd / 2], [-bw / 2, bd / 2]]],
+      0.004, wTop + 0.004, M.sinkTop,
+    );
+    bg.add(rim);
+  }
   bg.position.set(it.center[0], 0, it.center[1]);
   bg.rotation.y = it.rot;
   g.add(bg);
-  const f = faucet(M, 0, wTop + 0.004, 0, 0.24);
-  f.position.set(it.faucet[0], wTop + 0.004, it.faucet[1]);
+  const f = faucet(M, 0, 0, 0, it.inset ? 0.24 : 0.3);
+  f.position.set(it.faucet[0], wTop + (it.inset ? 0.004 : 0), it.faucet[1]);
   f.rotation.y = it.rot;
   g.add(f);
   return g;

@@ -6,22 +6,28 @@ Läuft im Browser, auch auf Tablet und Handy.
 
 ![Entwurf B – Foto-Perspektive](docs/renders/b-foto.jpg)
 
-| Entwurf A – Halbinsel klassisch | Entwurf C – offen | Bestand (heute) |
+| Entwurf D – offen + Arbeits-Halbinsel | Entwurf E – Backofen vorne links | Bestand (heute) |
 | --- | --- | --- |
-| ![A](docs/renders/a-foto.jpg) | ![C](docs/renders/c-foto.jpg) | ![Bestand](docs/renders/bestand-foto.jpg) |
+| ![D](docs/renders/d-foto.jpg) | ![E](docs/renders/e-foto.jpg) | ![Bestand](docs/renders/bestand-foto.jpg) |
 
 ## Bedienung
 
 - **Linke Maustaste**: drehen · **mittlere oder rechte Maustaste** (gedrückt halten): verschieben · **Mausrad**: zoomen
 - **Maße**-Knopf oben (oder Taste **H**): alle Maße auf einmal aus/ein – nur die Küche ansehen
-- Tasten **1–4**: Varianten wechseln · **M**: Messen · **Esc**: Auswahl/Messen beenden
+- Tasten **1–6**: Varianten wechseln · **M**: Messen · **Esc**: Auswahl/Messen beenden
 - Am Handy/Tablet: ein Finger drehen, zwei Finger zoomen/verschieben
 
 ## Was die Seite kann
 
-- **Varianten** oben umschalten: *Bestand*, *Entwurf A* (Halbinsel, Backofen unterm Kochfeld),
-  *Entwurf B* (Halbinsel + Backofen auf Greifhöhe im Hochschrank), *Entwurf C* (offen, ohne Halbinsel).
-  Direktlinks: `#bestand`, `#a`, `#b`, `#c`.
+- **Varianten** oben umschalten (Tasten 1–6, Direktlinks `#bestand`, `#a` … `#e`):
+  - *Bestand* – heute: Eckspüle, Halbinsel mit Kochfeld + Backofen, runde Theke
+  - *Entwurf A* – Halbinsel mit Kochfeld + Backofen darunter
+  - *Entwurf B* – Halbinsel mit Kochfeld, Backofen auf Greifhöhe im Hochschrank hinten links
+  - *Entwurf C* – offen ohne Halbinsel, Kochfeld an der linken Wand, Hochschränke vorne links
+  - *Entwurf D* – wie C, aber vorne eine Arbeits-Halbinsel (ohne Kochfeld) mit offenem Eckregal und Theke
+  - *Entwurf E* – Kochfeld in der Halbinsel wie heute, Backofen im Hochschrank vorne links
+- **Spüle** wahlweise **in der Ecke** (diagonal wie heute – Standard, Wunsch von Papa) oder **unter dem Fenster**;
+  alle Entwürfe passen sich automatisch an. Ebenso die **Halbinsel gerade oder schräg** zur Raumkante.
 - **Ansichten** (Leiste unten): Übersicht, vom Esszimmer, Foto-Perspektive, Grundriss (geschnitten),
   Wandansichten (Fensterwand, linke Wand, rechte Wand) und **Begehen** in Augenhöhe
   (ziehen = umschauen, tippen = hingehen, W A S D / Pfeiltasten).

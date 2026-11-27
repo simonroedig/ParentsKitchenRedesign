@@ -173,6 +173,7 @@ button, input, select { font: inherit; color: inherit; }
 .proscons .pro li::before { content: '+'; color: var(--ok); }
 .proscons .con li::before { content: '–'; color: var(--bad); }
 .variant-note { font-size: 12px; color: var(--muted); margin-top: 8px; }
+.variant-panel p.sinkline { font-size: 12.5px; background: var(--accent-soft); padding: 6px 9px; border-radius: 8px; }
 .keyfacts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 10px 0 12px; }
 .keyfact { background: #f6f3ee; border-radius: 9px; padding: 7px 8px; }
 .keyfact b { display: block; font-size: 15px; }

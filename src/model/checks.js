@@ -10,6 +10,42 @@ function grade(value, rule) {
   return 'ok';
 }
 
+// --- kleine 2D-Geometrie für Abstände zwischen Grundriss-Vielecken ---
+function segClosest(p, a, b) {
+  const dx = b[0] - a[0];
+  const dz = b[1] - a[1];
+  const len2 = dx * dx + dz * dz || 1e-9;
+  const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / len2));
+  return [a[0] + dx * t, a[1] + dz * t];
+}
+function inPoly(p, poly) {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, zi] = poly[i];
+    const [xj, zj] = poly[j];
+    if ((zi > p[1]) !== (zj > p[1]) && p[0] < ((xj - xi) * (p[1] - zi)) / (zj - zi) + xi) inside = !inside;
+  }
+  return inside;
+}
+/** kürzester Abstand zweier Vielecke {d, p (auf A), q (auf B)} */
+function polyDist(A, B) {
+  for (const p of A) if (inPoly(p, B)) return { d: 0, p, q: p };
+  for (const q of B) if (inPoly(q, A)) return { d: 0, p: q, q };
+  let best = { d: Infinity, p: A[0], q: B[0] };
+  const test = (P1, P2, swap) => {
+    for (const p of P1) {
+      for (let i = 0; i < P2.length; i++) {
+        const c = segClosest(p, P2[i], P2[(i + 1) % P2.length]);
+        const d = Math.hypot(p[0] - c[0], p[1] - c[1]);
+        if (d < best.d) best = swap ? { d, p: c, q: p } : { d, p, q: c };
+      }
+    }
+  };
+  test(A, B, false);
+  test(B, A, true);
+  return best;
+}
+
 export function computeChecks(L, opts = {}) {
   const { R, P } = L;
   const items = [];
@@ -150,11 +186,57 @@ export function computeChecks(L, opts = {}) {
           title: `${what}: ${fmtLen(s.v)}`,
           detail: s.boundary === 'tall'
             ? `Seitlich vom Kochfeld zum Hochschrank sollten mind. ${fmtLen(RULES.hobToTall.ideal)} frei sein (Hitze, Platz für Topfgriffe).`
-            : `Neben dem Kochfeld sollten mind. ${fmtLen(RULES.hobSide.ideal)} Abstellfläche sein – am freien Ende der Halbinsel stehen sonst Topfstiele in den Durchgang.`,
+            : r.freeEnd && s.label === 'rechts'
+              ? `Neben dem Kochfeld sollten mind. ${fmtLen(RULES.hobSide.ideal)} Abstellfläche sein – am freien Ende der Halbinsel stehen sonst Topfstiele in den Durchgang.`
+              : `Neben dem Kochfeld sollten mind. ${fmtLen(RULES.hobSide.ideal)} Abstellfläche sein.`,
           dim: { a: [p0[0], P.worktopHeight + 0.012, p0[1]], b: [p1[0], P.worktopHeight + 0.012, p1[1]] },
         });
       }
     });
+  }
+
+  // ---------------- Kochfeld ↔ Hochschrank über Eck / Spüle ↔ Kochfeld ----------------
+  const basins = L.worktops.flatMap((w) => w.holes);
+  for (const r of L.runs) {
+    for (const m of r.modules) {
+      if (!m.hob) continue;
+      const ac = (m.s0 + m.s1) / 2;
+      const b1 = r.depth - 0.05;
+      const b0 = b1 - m.hob.d;
+      const hobPoly = [r.point(ac - m.hob.w / 2, b0), r.point(ac + m.hob.w / 2, b0), r.point(ac + m.hob.w / 2, b1), r.point(ac - m.hob.w / 2, b1)];
+      // Hochschränke in anderen Zeilen
+      let bestTall = null;
+      for (const r2 of L.runs) {
+        if (r2 === r) continue;
+        for (const t of r2.modules) {
+          if (t.type !== 'tall') continue;
+          const dd = polyDist(hobPoly, t.corners);
+          if (!bestTall || dd.d < bestTall.d) bestTall = dd;
+        }
+      }
+      if (bestTall && bestTall.d < 0.8) {
+        add({
+          group: 'Kochfeld', status: grade(bestTall.d, RULES.hobToTall), value: bestTall.d,
+          title: `Kochfeld ↔ Hochschrank über Eck: ${fmtLen(bestTall.d)}`,
+          detail: `Der Hochschrank steht schräg neben der Kochstelle. Empfohlen mind. ${fmtLen(RULES.hobToTall.ideal)} Abstand (Hitze/Dampf an der Schrankseite, Ellbogen, Topfstiele). Abhilfe: Halbinsel länger und Kochfeld weiter nach rechts, oder Hochschrank eine Position nach hinten (wie Entwurf B).`,
+          dim: { a: [bestTall.p[0], P.worktopHeight + 0.012, bestTall.p[1]], b: [bestTall.q[0], P.worktopHeight + 0.012, bestTall.q[1]] },
+        });
+      }
+      // Spüle ↔ Kochfeld
+      let bestSink = null;
+      for (const h of basins) {
+        const dd = polyDist(hobPoly, h);
+        if (!bestSink || dd.d < bestSink.d) bestSink = dd;
+      }
+      if (bestSink) {
+        add({
+          group: 'Kochfeld', status: grade(bestSink.d, RULES.sinkHob), value: bestSink.d,
+          title: `Spüle ↔ Kochfeld: ${fmtLen(bestSink.d)}`,
+          detail: `Zwischen Spüle und Kochfeld liegt die wichtigste Arbeitsfläche (Schnippeln). Empfohlen mind. ${fmtLen(RULES.sinkHob.min)}, besser ${fmtLen(RULES.sinkHob.ideal)} und mehr.`,
+          dim: { a: [bestSink.p[0], P.worktopHeight + 0.012, bestSink.p[1]], b: [bestSink.q[0], P.worktopHeight + 0.012, bestSink.q[1]] },
+        });
+      }
+    }
   }
 
   // ---------------- Arbeitsfläche ----------------

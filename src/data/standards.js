@@ -33,6 +33,7 @@ export const RULES = {
   hobSide: { min: 0.10, ideal: 0.30, label: 'Abstellfläche neben dem Kochfeld' },
   hobToTall: { min: 0.30, ideal: 0.40, label: 'Kochfeld ↔ Hochschrank' },
   prep: { min: 0.60, ideal: 0.90, label: 'Freie Arbeitsfläche am Stück' },
+  sinkHob: { min: 0.30, ideal: 0.60, label: 'Abstand Spüle ↔ Kochfeld' },
   upperGap: { min: 0.50, max: 0.65, label: 'Arbeitsplatte → Unterkante Oberschrank' },
   knee: { min: 0.25, ideal: 0.30, label: 'Knieraum an der Theke' },
   frontDoorSweep: { min: 0.05, label: 'Abstand offene Gerätetür ↔ Hindernis' },
@@ -53,6 +54,7 @@ export const PLAN_DEFAULTS = {
   worktopHeight: 0.91,
   worktopThickness: 0.03,
   upperGap: 0.55,
+  sinkPos: 'ecke', // 'ecke' = diagonal hinten links (wie heute), 'fenster' = unter dem Fenster
   peninsulaAngle: 'gerade', // 'gerade' = 90° zur linken Wand, 'schraeg' = entlang der schrägen Vorderkante (wie heute)
   peninsulaLength: 1.30,
   barOverhang: 0.30,

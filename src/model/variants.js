@@ -27,14 +27,12 @@ export const VARIANT_META = {
     tab: 'Entwurf A',
     name: 'Entwurf A – Halbinsel klassisch',
     description:
-      'Bewährte Aufteilung wie heute, aber modern: Spüle mittig unter dem Fenster, Spülmaschine rechts daneben, ' +
-      'durchgehende Arbeitsfläche an der linken Wand und eine Halbinsel mit Kochfeld und integriertem Abzug ' +
-      '(zieht nach unten ab – keine Haube mehr an der Decke). Backofen wie bisher unter dem Kochfeld. ' +
-      'Theke mit Hockern Richtung Esszimmer.',
+      'Bewährte Aufteilung wie heute, modern umgesetzt: durchgehende Arbeitsfläche an der linken Wand und ' +
+      'eine Halbinsel mit Kochfeld und integriertem Abzug (zieht nach unten ab – keine Haube mehr an der Decke). ' +
+      'Backofen wie bisher unter dem Kochfeld. Theke mit Hockern Richtung Esszimmer.',
     pros: [
       'Kochen mit Blick ins Esszimmer – nichts hängt mehr von der Decke',
-      'Größte Arbeitsfläche und die meisten Oberschränke',
-      'Spüle mit Tageslicht unter dem Fenster',
+      'Viel Arbeitsfläche und die meisten Oberschränke',
       'Vertraute Abläufe wie bisher',
     ],
     cons: [
@@ -48,7 +46,7 @@ export const VARIANT_META = {
     tab: 'Entwurf B',
     name: 'Entwurf B – Halbinsel + Backofen auf Greifhöhe',
     description:
-      'Wie Entwurf A, aber der Backofen wandert in einen Hochschrank an der linken Wand ' +
+      'Wie Entwurf A, aber der Backofen wandert in einen Hochschrank hinten an der linken Wand ' +
       '(Unterkante ca. 88 cm), darüber Platz für Mikrowelle oder Dampfgarer. Kein Bücken mehr – ' +
       'gut fürs Älterwerden. Unter dem Kochfeld breite Auszüge für Töpfe und Pfannen.',
     pros: [
@@ -58,7 +56,7 @@ export const VARIANT_META = {
       'Lange Arbeitsfläche direkt neben dem Kochfeld',
     ],
     cons: [
-      'Der Hochschrank teilt die linke Zeile – die Ecke hinten links wird zur Geräte-Nische (Kaffeemaschine)',
+      'Der Hochschrank teilt die linke Zeile',
       'Etwas weniger Oberschränke',
       'Gleich kurze Halbinsel wie in Entwurf A',
     ],
@@ -69,11 +67,10 @@ export const VARIANT_META = {
     name: 'Entwurf C – offen, ohne Halbinsel',
     description:
       'Die Küche öffnet sich in voller Breite zum Esszimmer. Kochfeld mit Abzug an der linken Wand, ' +
-      'vorne links zwei deckenhohe Hochschränke (Backofen auf Greifhöhe + Vorratsschrank). ' +
-      'Spüle und Spülmaschine unter dem Fenster.',
+      'vorne links deckenhohe Hochschränke (Backofen auf Greifhöhe + Vorratsschrank).',
     pros: [
       'Sehr offen und hell – freier Zugang in voller Breite',
-      'Backofen auf Greifhöhe + großer Vorratsschrank',
+      'Backofen auf Greifhöhe + Vorratsschrank',
       'Größte freie Bewegungsfläche',
     ],
     cons: [
@@ -82,13 +79,118 @@ export const VARIANT_META = {
       'Am wenigsten Arbeitsfläche',
     ],
   },
+  d: {
+    id: 'd',
+    tab: 'Entwurf D',
+    name: 'Entwurf D – wie C, plus Arbeits-Halbinsel',
+    description:
+      'Wie Entwurf C mit dem Kochfeld an der linken Wand – aber vorne bleibt eine Halbinsel wie heute, ' +
+      'nur ohne Kochfeld: freie Arbeitsfläche zum Schnippeln, wenn man reinkommt links. ' +
+      'Zum Esszimmer hin ein offenes Eckregal und die Theke mit Hockern.',
+    pros: [
+      'Große freie Arbeitsfläche auf der Halbinsel – nichts Heißes, nichts Nasses',
+      'Kochfeld an der Wand: Halbinsel bleibt frei und sicher',
+      'Offenes Regal zum Esszimmer, Theke bleibt',
+    ],
+    cons: [
+      'Beim Kochen Blick zur Wand statt ins Esszimmer',
+      'Mit Spüle in der Ecke reicht der Platz nicht für den Hochschrank – Backofen dann unter dem Kochfeld',
+      'Kein Vorratshochschrank',
+    ],
+  },
+  e: {
+    id: 'e',
+    tab: 'Entwurf E',
+    name: 'Entwurf E – Kochfeld in der Halbinsel, Backofen vorne links',
+    description:
+      'Das Kochfeld mit Abzug bleibt, wo es heute ist (Halbinsel, Blick ins Esszimmer). Der Backofen kommt ' +
+      'auf Greifhöhe in einen Hochschrank vorne an der linken Wand – beim Reinkommen links. Zwischen Hochschrank ' +
+      'und Halbinsel bleiben ca. 40–50 cm Abstellfläche für heiße Bleche. Rund um die Spüle Arbeitsfläche zum Schnippeln.',
+    pros: [
+      'Kochen mit Blick ins Esszimmer – wie heute',
+      'Backofen auf Greifhöhe, nah am Kochfeld',
+      'Arbeitsfläche links und rechts von der Spüle, Abstellfläche neben dem Backofen',
+    ],
+    cons: [
+      'Der Hochschrank teilt die linke Arbeitsfläche',
+      'Kein Vorratshochschrank',
+      'Kurze Halbinsel: rechts vom Kochfeld wenig Abstellfläche',
+    ],
+  },
 };
 
-export const VARIANT_ORDER = ['bestand', 'a', 'b', 'c'];
+export const VARIANT_ORDER = ['bestand', 'a', 'b', 'c', 'd', 'e'];
+
+/** Schenkellänge der diagonalen Eckspüle (Eckschrank 90 × 90) */
+const CORNER_SINK = 0.90;
 
 // ---------------------------------------------------------------------------
 // Gemeinsame Bausteine
 // ---------------------------------------------------------------------------
+
+/** Fensterzeile je nach Spülen-Lage: in der Ecke (wie heute) oder unter dem Fenster */
+function backRun(L) {
+  return L.sinkCorner ? backRunCorner(L) : backRunModern(L);
+}
+
+function backRunCorner(L) {
+  const { R } = L;
+  cornerSink(L, CORNER_SINK, { inset: false, label: 'Eckspüle diagonal (Unterbaubecken) – Anschlüsse bleiben in der Ecke' });
+  const back = L.baseRun({
+    id: 'back', label: 'Fensterzeile (Rückwand)', origin: [0, 0], u: [1, 0], n: [0, 1],
+    length: R.W, start: CORNER_SINK, wall: 'back',
+  });
+  back
+    .add(mod.dishwasher(0.60, { label: 'Geschirrspüler 60 direkt rechts neben der Spüle' }))
+    .add(mod.drawers('fill', 'Unterschrank mit Auszügen – Arbeitsfläche unterm Fenster', { fronts: 'drawers3' }));
+  return back;
+}
+
+/** Linke Zeile: beginnt hinter der Eckspüle bzw. hinter dem Eckschrank der Fensterzeile */
+function leftRun(L) {
+  const z0 = L.sinkCorner ? CORNER_SINK : NORM.baseDepth;
+  const left = L.baseRun({
+    id: 'left', label: 'Linke Zeile', origin: [0, z0], u: [0, 1], n: [1, 0],
+    length: L.R.D - z0, wall: 'left',
+  });
+  left.continuesAtStart = !L.sinkCorner; // Arbeitsplatte läuft über Eck weiter
+  left.endPanel = true;
+  return left;
+}
+
+/** Oberschränke an der linken Wand: Lücke über Hochschränken, Wandboard über dem Kochfeld */
+function uppersLeft(L, left, { a0 = 0.35, label = 'Oberschränke linke Wand (deckenhoch)' } = {}) {
+  const { R, P } = L;
+  left.layout();
+  const z = (sv) => left.origin[1] + sv;
+  const blocks = left.modules
+    .filter((m) => m.type === 'tall' || m.hob)
+    .map((m) => ({ z0: z(m.s0), z1: z(m.s1), kind: m.type === 'tall' ? 'gap' : 'shelf' }))
+    .sort((p, q) => p.z0 - q.z0);
+  const pieces = [];
+  let cur = a0;
+  const pushUpper = (len) => {
+    if (len <= 0.001) return;
+    if (len < 0.25) { pieces.push(mod.gap(len)); return; }
+    const n = Math.ceil(len / 0.62 - 1e-6);
+    for (let i = 0; i < n; i++) pieces.push(mod.upper(len / n));
+  };
+  for (const bl of blocks) {
+    if (bl.z1 <= cur) continue;
+    const st = Math.max(cur, bl.z0);
+    pushUpper(st - cur);
+    if (bl.kind === 'shelf') pieces.push(mod.shelf(bl.z1 - st, { y: P.upperBottom + 0.30, label: 'Wandboard Eiche über dem Kochfeld' }));
+    else pieces.push(mod.gap(bl.z1 - st));
+    cur = bl.z1;
+  }
+  pushUpper(R.D - cur);
+  L.upperRun({ id: 'up-left', wall: 'left', a0, a1: R.D, bottom: P.upperBottom, top: R.H, label, pieces });
+}
+
+function setupModern(L, P) {
+  L.angled = P.peninsulaAngle === 'schraeg';
+  L.sinkCorner = P.sinkPos !== 'fenster';
+}
 
 function backRunModern(L) {
   const { R } = L;
@@ -164,7 +266,7 @@ function peninsula(L, modules, { rounded = false, length, overhang, label = 'Hal
  * Diagonale Eckspüle (Bestand): Eckschrank c × c mit schräger Front und 45° gedrehtem Becken.
  * Fügt ein eigenes Arbeitsplatten-Stück mit Ausschnitt hinzu.
  */
-function cornerSink(L, c) {
+function cornerSink(L, c, { inset = true, label = 'Eckspüle diagonal im 45°-Winkel (Bestand)' } = {}) {
   const d = NORM.baseDepth;
   const poly = [[0, 0], [c, 0], [c, d], [d, c], [0, c]];
   const dd = [Math.SQRT1_2, Math.SQRT1_2]; // Richtung in den Raum (45°)
@@ -181,9 +283,9 @@ function cornerSink(L, c) {
     walls: [{ wall: 'back', a0: 0, a1: c }, { wall: 'left', a0: 0, a1: c }],
   });
   L.item({
-    type: 'cornerSink', c, d, center, basin: { w: bw, d: bd }, rot: Math.PI / 4,
+    type: 'cornerSink', c, d, center, basin: { w: bw, d: bd }, rot: Math.PI / 4, inset,
     faucet: [center[0] - dd[0] * (bd / 2 + 0.05), center[1] - dd[1] * (bd / 2 + 0.05)],
-    label: 'Eckspüle diagonal im 45°-Winkel (Bestand)',
+    label,
     aabb: { minX: 0, maxX: c, minZ: 0, maxZ: c },
   });
 }
@@ -251,7 +353,7 @@ export function buildBestand(R) {
 
   // Eckspüle: diagonal (45°) in der Ecke hinten links
   const C = 0.90;
-  cornerSink(L, C);
+  cornerSink(L, C, { inset: true });
 
   const left = L.baseRun({
     id: 'left', label: 'Linke Zeile', origin: [0, C], u: [0, 1], n: [1, 0], length: R.D - C, wall: 'left',
@@ -326,18 +428,13 @@ export function buildBestand(R) {
 export function buildA(R, P0) {
   const P = planHeights(P0, R.H);
   const L = new Layout(R, P, VARIANT_META.a);
-  L.angled = P.peninsulaAngle !== 'gerade';
-  backRunModern(L);
-  const left = L.baseRun({
-    id: 'left', label: 'Linke Zeile', origin: [0, NORM.baseDepth], u: [0, 1], n: [1, 0],
-    length: R.D - NORM.baseDepth, wall: 'left',
-  });
-  left.continuesAtStart = true;
-  left.endPanel = true;
+  setupModern(L, P);
+  backRun(L);
+  const left = leftRun(L);
+  if (L.sinkCorner) left.add(mod.drawers('fill', 'Unterschrank mit Auszügen (Restbreite)', { fronts: 'drawers3' }));
+  else left.add(mod.filler('Passblende Innenecke')).add(mod.drawers(0.50, 'Unterschrank 50 – Besteck & Vorräte'));
   left
-    .add(mod.filler('Passblende Innenecke'))
     .add(mod.drawers(0.60, 'Unterschrank 60 – Auszüge für Töpfe & Pfannen'))
-    .add(mod.drawers(0.50, 'Unterschrank 50 – Besteck & Vorräte'))
     .add(mod.corner(1.10, leftCornerBlind(L), 'end', 'Eckschrank 110 zur Halbinsel (Eckauszug)'));
 
   peninsula(L, [
@@ -346,7 +443,7 @@ export function buildA(R, P0) {
   ]);
 
   upperBackLeft(L);
-  L.upperRun({ id: 'up-left', wall: 'left', a0: 0.35, a1: R.D, bottom: P.upperBottom, top: R.H, label: 'Oberschränke linke Wand (deckenhoch)' });
+  uppersLeft(L, left);
   fridgeInNiche(L);
   stools(L);
   return L.finalize();
@@ -355,19 +452,21 @@ export function buildA(R, P0) {
 export function buildB(R, P0) {
   const P = planHeights(P0, R.H);
   const L = new Layout(R, P, VARIANT_META.b);
-  L.angled = P.peninsulaAngle !== 'gerade';
-  backRunModern(L);
-  const left = L.baseRun({
-    id: 'left', label: 'Linke Zeile', origin: [0, NORM.baseDepth], u: [0, 1], n: [1, 0],
-    length: R.D - NORM.baseDepth, wall: 'left',
-  });
-  left.endPanel = true;
-  left
-    .add(mod.filler('Passblende Innenecke'))
-    .add(mod.tallOven(0.60))
-    .add(mod.drawers(0.50, 'Unterschrank 50 – Besteck & Vorräte'))
-    .add(mod.corner(1.10, leftCornerBlind(L), 'end', 'Eckschrank 110 zur Halbinsel (Eckauszug)'));
-  left.layout();
+  setupModern(L, P);
+  backRun(L);
+  const left = leftRun(L);
+  left.continuesAtStart = false;
+  if (L.sinkCorner) {
+    left
+      .add(mod.drawers('fill', 'Unterschrank (Arbeitsfläche links neben der Spüle)'))
+      .add(mod.tallOven(0.60));
+  } else {
+    left
+      .add(mod.filler('Passblende Innenecke'))
+      .add(mod.tallOven(0.60))
+      .add(mod.drawers(0.50, 'Unterschrank 50 – Besteck & Vorräte'));
+  }
+  left.add(mod.corner(1.10, leftCornerBlind(L), 'end', 'Eckschrank 110 zur Halbinsel (Eckauszug)'));
 
   peninsula(L, [
     mod.hob(0.60, { label: 'Kochfeld 60 mit integriertem Abzug, darunter Topf-Auszüge' }),
@@ -375,13 +474,7 @@ export function buildB(R, P0) {
   ]);
 
   upperBackLeft(L);
-  const tall = left.modules.find((m) => m.type === 'tall');
-  const tallEnd = left.origin[1] + tall.s1;
-  const tallStart = left.origin[1] + tall.s0;
-  if (tallStart - 0.35 >= 0.28) {
-    L.upperRun({ id: 'up-left-1', wall: 'left', a0: 0.35, a1: tallStart, bottom: P.upperBottom, top: R.H, label: 'Oberschrank über der Geräte-Ecke' });
-  }
-  L.upperRun({ id: 'up-left', wall: 'left', a0: tallEnd, a1: R.D, bottom: P.upperBottom, top: R.H, label: 'Oberschränke linke Wand (deckenhoch)' });
+  uppersLeft(L, left);
   fridgeInNiche(L);
   stools(L);
   return L.finalize();
@@ -390,39 +483,99 @@ export function buildB(R, P0) {
 export function buildC(R, P0) {
   const P = planHeights(P0, R.H);
   const L = new Layout(R, P, VARIANT_META.c);
-  L.angled = P.peninsulaAngle !== 'gerade';
-  backRunModern(L);
-  const left = L.baseRun({
-    id: 'left', label: 'Linke Zeile', origin: [0, NORM.baseDepth], u: [0, 1], n: [1, 0],
-    length: R.D - NORM.baseDepth, wall: 'left',
-  });
-  left.continuesAtStart = true;
-  left.endPanel = true;
-  left
-    .add(mod.filler('Passblende Innenecke'))
-    .add(mod.drawers(0.20, 'Unterschrank 20 – Gewürz-/Flaschenauszug'))
-    .add(mod.hob(0.60, { label: 'Kochfeld 60 mit integriertem Abzug, darunter Topf-Auszüge' }))
-    .add(mod.drawers(0.30, 'Unterschrank 30 – Auszüge'))
-    .add(mod.tallOven(0.60))
-    .add(mod.tallPantry(0.60));
-  left.layout();
+  setupModern(L, P);
+  backRun(L);
+  const left = leftRun(L);
+  if (L.sinkCorner) {
+    left
+      .add(mod.drawers(0.30, 'Unterschrank 30 – Arbeitsfläche zwischen Spüle und Kochfeld'))
+      .add(mod.hob(0.60, { label: 'Kochfeld 60 mit integriertem Abzug, darunter Topf-Auszüge' }))
+      .add(mod.drawers(0.30, 'Unterschrank 30 – Auszüge'))
+      .add(mod.tallOven(0.60))
+      .add(mod.tallPantry('fill', { label: 'Apothekerschrank (schmaler Vorrats-Hochauszug, Restbreite)' }));
+  } else {
+    left
+      .add(mod.filler('Passblende Innenecke'))
+      .add(mod.drawers(0.20, 'Unterschrank 20 – Gewürz-/Flaschenauszug'))
+      .add(mod.hob(0.60, { label: 'Kochfeld 60 mit integriertem Abzug, darunter Topf-Auszüge' }))
+      .add(mod.drawers(0.30, 'Unterschrank 30 – Auszüge'))
+      .add(mod.tallOven(0.60))
+      .add(mod.tallPantry(0.60));
+  }
 
   upperBackLeft(L);
-  const z = (m) => left.origin[1] + m;
-  const hob = left.modules.find((m) => m.type === 'hob');
-  const tall = left.modules.find((m) => m.type === 'tall');
-  const pieces = [];
-  const a0 = 0.35;
-  const before = z(hob.s0) - a0;
-  const after = z(tall.s0) - z(hob.s1);
-  if (before > 0.001) pieces.push(before >= 0.25 ? mod.upper(before) : mod.gap(before));
-  pieces.push(mod.shelf(hob.w, { y: P.upperBottom + 0.30, label: 'Wandboard Eiche über dem Kochfeld' }));
-  if (after > 0.001) pieces.push(after >= 0.20 ? mod.upper(after) : mod.gap(after));
-  L.upperRun({
-    id: 'up-left', wall: 'left', a0, a1: z(tall.s0), bottom: P.upperBottom, top: R.H,
-    label: 'Oberschränke linke Wand', pieces,
-  });
+  uppersLeft(L, left, { label: 'Oberschränke linke Wand' });
   fridgeInNiche(L);
+  return L.finalize();
+}
+
+export function buildD(R, P0) {
+  const P = planHeights(P0, R.H);
+  const L = new Layout(R, P, VARIANT_META.d);
+  setupModern(L, P);
+  backRun(L);
+  const left = leftRun(L);
+  left.endPanel = false; // offenes Eckregal am Zeilenende
+  if (L.sinkCorner) {
+    left
+      .add(mod.drawers(0.30, 'Unterschrank 30 – Arbeitsfläche zwischen Spüle und Kochfeld'))
+      .add(mod.hobOven(0.60, { label: 'Kochfeld 60 mit integriertem Abzug + Backofen darunter' }))
+      .add(mod.drawers('fill', 'Unterschrank mit Auszügen (Restbreite)', { fronts: 'drawers3' }));
+  } else {
+    left
+      .add(mod.filler('Passblende Innenecke'))
+      .add(mod.drawers(0.20, 'Unterschrank 20 – Gewürz-/Flaschenauszug'))
+      .add(mod.hob(0.60, { label: 'Kochfeld 60 mit integriertem Abzug, darunter Topf-Auszüge' }))
+      .add(mod.drawers(0.30, 'Unterschrank 30 – Auszüge'))
+      .add(mod.tallOven(0.60));
+  }
+  left.add(mod.endShelf(leftCornerBlind(L)));
+
+  peninsula(L, [
+    mod.drawers(0.60, 'Halbinsel: Auszüge – oben freie Arbeitsfläche zum Schnippeln'),
+    mod.filler('Abschluss Halbinsel'),
+  ], { label: 'Arbeits-Halbinsel (ohne Kochfeld)' });
+
+  upperBackLeft(L);
+  uppersLeft(L, left, { label: 'Oberschränke linke Wand' });
+  fridgeInNiche(L);
+  stools(L);
+  return L.finalize();
+}
+
+export function buildE(R, P0) {
+  const P = planHeights(P0, R.H);
+  const L = new Layout(R, P, VARIANT_META.e);
+  setupModern(L, P);
+  backRun(L);
+  const left = leftRun(L);
+  left.endPanel = false;
+  // Hochschrank vorne links – aber mit ca. 40–50 cm Arbeitsfläche bis zur Halbinsel,
+  // damit er nicht direkt neben der Kochstelle steht (Bleche dort abstellen)
+  const oven = mod.tallOven(0.60, { label: 'Hochschrank vorne links: Backofen + Kompaktgerät auf Greifhöhe' });
+  if (L.sinkCorner) {
+    left
+      .add(mod.drawers(0.40, 'Unterschrank 40 – Auszüge (links neben der Spüle)'))
+      .add(oven)
+      .add(mod.drawers('fill', 'Unterschrank mit Auszügen – Abstellfläche neben Backofen und Kochfeld', { fronts: 'drawers3' }));
+  } else {
+    left
+      .add(mod.filler('Passblende Innenecke'))
+      .add(mod.drawers(0.60, 'Unterschrank 60 – Auszüge für Töpfe & Pfannen'))
+      .add(oven)
+      .add(mod.drawers(0.50, 'Unterschrank 50 – Abstellfläche neben Backofen und Kochfeld'));
+  }
+  left.add(mod.endShelf(leftCornerBlind(L)));
+
+  peninsula(L, [
+    mod.hob(0.60, { label: 'Kochfeld 60 mit integriertem Abzug, darunter Topf-Auszüge' }),
+    mod.filler('Abschluss Halbinsel'),
+  ]);
+
+  upperBackLeft(L);
+  uppersLeft(L, left);
+  fridgeInNiche(L);
+  stools(L);
   return L.finalize();
 }
 
@@ -432,6 +585,8 @@ export function buildVariant(id, R, P) {
     case 'a': return buildA(R, P);
     case 'b': return buildB(R, P);
     case 'c': return buildC(R, P);
+    case 'd': return buildD(R, P);
+    case 'e': return buildE(R, P);
     default: return buildA(R, P);
   }
 }

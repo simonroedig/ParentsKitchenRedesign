@@ -143,6 +143,10 @@ export const mod = {
     type: 'shelf', width, label: 'Wandregal (Eiche)', ...extra,
   }),
   gap: (width) => ({ type: 'gap', width, label: '' }),
+  /** Zeilenende als offenes Regal (zum Esszimmer hin), vorne verdeckt durch die Halbinsel */
+  endShelf: (width, label = 'Eckregal – offen zum Esszimmer') => ({
+    type: 'base', width, fronts: 'none', openEnd: true, label,
+  }),
 };
 
 /** Planungshöhen aus Arbeitshöhe ableiten (Sockel + Korpus + Platte) */

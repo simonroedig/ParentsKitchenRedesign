@@ -227,8 +227,8 @@ const VIEW_SHORT = {
   uebersicht: 'Übersicht', vorne: 'Esszimmer', foto: 'Foto', grundriss: 'Grundriss',
   rueckwand: 'Fensterwand', links: 'Linke Wand', rechts: 'Rechte Wand', begehen: 'Begehen',
 };
-const TAB_SUB = { bestand: 'heute', a: 'Halbinsel', b: 'Hochbackofen', c: 'offen' };
-const TAB_SHORT = { bestand: 'Heute', a: 'A', b: 'B', c: 'C' };
+const TAB_SUB = { bestand: 'heute', a: 'Halbinsel', b: 'Hochbackofen', c: 'offen', d: 'Arbeitsinsel', e: 'Ofen vorne' };
+const TAB_SHORT = { bestand: 'Heute', a: 'A', b: 'B', c: 'C', d: 'D', e: 'E' };
 
 // ---------------------------------------------------------------------------
 // Panels
@@ -292,6 +292,10 @@ function renderVariantPanel() {
   fill(p,
     h('h2', {}, meta.name),
     h('p', {}, meta.description),
+    state.variant !== 'bestand' ? h('p', { class: 'sinkline' }, h('b', {}, 'Spüle: '),
+      state.plan.sinkPos === 'fenster'
+        ? 'mittig unter dem Fenster (Wasser/Abwasser ca. 1 m verlegen)'
+        : 'diagonal in der Ecke hinten links wie heute – Anschlüsse bleiben, links und rechts Arbeitsfläche. Umschaltbar unter „Planung anpassen“.') : null,
     h('div', { class: 'keyfacts' }, keyFacts().map(([v, l]) => h('div', { class: 'keyfact' }, h('b', {}, v), h('span', {}, l)))),
     h('div', { class: 'proscons' },
       h('ul', { class: 'pro' }, meta.pros.map((x) => h('li', {}, x))),
@@ -434,6 +438,10 @@ function renderPlanControls() {
   }
   fill(box,
     isBestand ? h('p', { class: 'hint' }, 'Im Bestand sind die Maße fest – Regler wirken auf die Entwürfe.') : null,
+    h('div', { class: `row${isBestand ? ' disabled' : ''}`, style: { marginTop: 0, marginBottom: '8px' } },
+      h('label', {}, 'Spüle'),
+      seg(['ecke', 'fenster'], state.plan.sinkPos, (v2) => { state.plan.sinkPos = v2; save(); rebuildLayout(); },
+        { ecke: 'in der Ecke (wie heute)', fenster: 'unterm Fenster' })),
     h('div', { class: `row${isBestand || noPen ? ' disabled' : ''}`, style: { marginTop: 0, marginBottom: '12px' } },
       h('label', {}, 'Halbinsel'),
       seg(['schraeg', 'gerade'], state.plan.peninsulaAngle, (a) => { state.plan.peninsulaAngle = a; save(); rebuildLayout(); },
@@ -833,7 +841,7 @@ window.addEventListener('keydown', (e) => {
   }
   if ((e.key === 'h' || e.key === 'H') && viewer.mode !== 'walk') toggleDims();
   if (e.key === 'm' || e.key === 'M') { if (viewer.mode !== 'walk') (viewer.mode === 'measure' ? stopMeasure() : startMeasure()); }
-  const idx = ['1', '2', '3', '4'].indexOf(e.key);
+  const idx = ['1', '2', '3', '4', '5', '6'].indexOf(e.key);
   if (idx >= 0 && viewer.mode !== 'walk') setVariant(VARIANT_ORDER[idx]);
 });
 window.addEventListener('hashchange', () => {
