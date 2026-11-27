@@ -215,7 +215,7 @@ export class Layout {
   finalize() {
     for (const r of this.runs) r.layout();
     for (const r of this.uppers) r.layout();
-    this.worktops = computeWorktops(this);
+    this.worktops = [...computeWorktops(this), ...(this.extraWorktops || [])];
     this.backsplashes = computeBacksplashes(this);
     this.modules = [...this.runs.flatMap((r) => r.modules), ...this.uppers.flatMap((r) => r.modules)];
     return this;
@@ -336,30 +336,36 @@ function computeBacksplashes(L) {
   const out = [];
   const yTop = P.upperBottom;
   const y0 = P.worktopHeight;
+  // Wandabschnitt hinter einer Arbeitsplatte; an der Rückwand unterm Fenster nur bis zur Brüstung
+  const seg = (wall, a0, a1) => {
+    if (a1 - a0 < 0.005) return;
+    if (wall !== 'back') {
+      out.push({ wall, a0, a1, y0, y1: yTop });
+      return;
+    }
+    const parts = [
+      [a0, Math.min(a1, R.win.x0), yTop],
+      [Math.max(a0, R.win.x0), Math.min(a1, R.win.x1), R.win.y0],
+      [Math.max(a0, R.win.x1), a1, yTop],
+    ];
+    for (const [s0, e, top] of parts) {
+      if (e - s0 > 0.005 && top - y0 > 0.02) out.push({ wall: 'back', a0: s0, a1: e, y0, y1: top });
+    }
+  };
   for (const wt of L.worktops) {
+    if (wt.walls) {
+      for (const w of wt.walls) seg(w.wall, w.a0, w.a1);
+      continue;
+    }
     const r = L.runs.find((x) => x.id === wt.runId);
     if (!r || !r.wall || wt.s0 == null) continue;
-    let a0 = wt.s0;
-    const a1 = wt.s1;
     if (r.wall === 'back') {
-      // links/rechts vom Fenster bis Oberschrank-Unterkante, unter dem Fenster bis zur Brüstung
-      const segs = [
-        [a0, Math.min(a1, R.win.x0), yTop],
-        [Math.max(a0, R.win.x0), Math.min(a1, R.win.x1), R.win.y0],
-        [Math.max(a0, R.win.x1), a1, yTop],
-      ];
-      for (const [s, e, top] of segs) {
-        if (e - s > 0.005 && top - y0 > 0.02) out.push({ wall: 'back', a0: s, a1: e, y0, y1: top });
-      }
-      // Ecke links: Rückwand-Zeile berührt auch die linke Wand
-      if (wt.s0 < 0.001) out.push({ wall: 'left', a0: 0, a1: r.depth, y0, y1: yTop });
+      seg('back', wt.s0, wt.s1);
+      if (wt.s0 < 0.001) seg('left', 0, r.depth); // Ecke: berührt auch die linke Wand
     } else {
-      if (r.wall === 'left') a0 = Math.max(a0, 0);
-      out.push({ wall: r.wall, a0: r.origin[1] + a0, a1: r.origin[1] + a1, y0, y1: yTop });
-      // Ecke hinten links: linke Zeile berührt auch die Rückwand
-      if (r.wall === 'left' && r.origin[1] + a0 < 0.001) {
-        out.push({ wall: 'back', a0: 0, a1: r.depth, y0, y1: Math.min(yTop, R.win.x0 < r.depth ? R.win.y0 : yTop) });
-      }
+      const a0 = r.origin[1] + Math.max(wt.s0, 0);
+      seg(r.wall, a0, r.origin[1] + wt.s1);
+      if (r.wall === 'left' && a0 < 0.001) seg('back', 0, r.depth); // Ecke hinten links
     }
   }
   return out;

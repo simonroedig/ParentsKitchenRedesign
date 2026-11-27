@@ -2,7 +2,13 @@
 import * as THREE from 'three';
 import { boxMM } from './geo.js';
 
-export const WALL_T = { back: 0.30, left: 0.24 };
+export const WALL_T = { back: 0.30, left: 0.275 };
+/** So weit läuft die rechte (lange) Wand sichtbar ins Esszimmer weiter */
+export const RIGHT_WALL_EXT = 3.0;
+
+export function leftWallThickness(R) {
+  return R.values.leftWallThickness || WALL_T.left;
+}
 
 /** Außenwand mit tiefer Fensternische: mind. Nischentiefe + Rahmen */
 export function backWallThickness(R) {
@@ -18,7 +24,7 @@ export function buildRoom(R, RM) {
   root.name = 'room';
   const { W, D, DR, H, win } = R;
   const TB = backWallThickness(R);
-  const TL = WALL_T.left;
+  const TL = leftWallThickness(R);
   const TR = rightWallThickness(R);
 
   const walls = {
@@ -32,22 +38,42 @@ export function buildRoom(R, RM) {
     root.add(g);
   }
 
-  // ---------- Boden ----------
+  // ---------- Boden: Esszimmer (dunkler) + Küche (heller) mit Übergangsleiste ----------
   const fx0 = -3.5;
   const fx1 = W + 3.5;
   const fz0 = -TB - 0.2;
-  const fz1 = D + 6;
+  const fz1 = Math.max(D, DR) + 6;
   const floorGeo = new THREE.PlaneGeometry(fx1 - fx0, fz1 - fz0);
   floorGeo.rotateX(-Math.PI / 2);
   floorGeo.translate((fx0 + fx1) / 2, 0, (fz0 + fz1) / 2);
   const pos = floorGeo.attributes.position;
   const uv = floorGeo.attributes.uv;
   for (let i = 0; i < pos.count; i++) uv.setXY(i, pos.getX(i), -pos.getZ(i));
-  const floor = new THREE.Mesh(floorGeo, RM.floor);
+  const floor = new THREE.Mesh(floorGeo, RM.floorDining);
   floor.receiveShadow = true;
   floor.name = 'floor';
-  floor.userData.pick = { kind: 'floor', title: 'Boden' };
+  floor.userData.pick = { kind: 'floor', title: 'Boden Esszimmer' };
   root.add(floor);
+
+  // Küchenboden bis zur schrägen Kante (Shape in x/−z, dann flach gelegt)
+  const kShape = new THREE.Shape([
+    new THREE.Vector2(-0.01, 0.01), new THREE.Vector2(W + 0.01, 0.01),
+    new THREE.Vector2(W + 0.01, -DR), new THREE.Vector2(-0.01, -D),
+  ]);
+  const kGeo = new THREE.ShapeGeometry(kShape);
+  kGeo.rotateX(-Math.PI / 2);
+  const kitchenFloor = new THREE.Mesh(kGeo, RM.floor);
+  kitchenFloor.position.y = 0.002;
+  kitchenFloor.receiveShadow = true;
+  kitchenFloor.userData.pick = { kind: 'floor', title: 'Boden Küche' };
+  root.add(kitchenFloor);
+  // Übergangsleiste entlang der schrägen Vorderkante
+  const strip = new THREE.Mesh(new THREE.BoxGeometry(R.front.len, 0.005, 0.03), RM.strip);
+  strip.position.set(W / 2, 0.0035, (D + DR) / 2);
+  strip.rotation.y = -R.front.alpha;
+  strip.receiveShadow = true;
+  strip.userData.pick = { kind: 'floor', title: 'Übergangsleiste Küche / Esszimmer' };
+  root.add(strip);
 
   // ---------- Rückwand mit Fensteröffnung ----------
   const shape = new THREE.Shape();
@@ -130,10 +156,10 @@ export function buildRoom(R, RM) {
   const door = R.right.door;
   const nd = Math.max(0, n.depth);
   const segs = [];
-  const z = (v) => Math.max(-TB, Math.min(DR, v));
+  const z = (v) => Math.max(-TB, Math.min(DR + RIGHT_WALL_EXT, v));
   segs.push([z(-TB), z(n.z0)]);
   segs.push([z(n.z1), z(door.z0)]);
-  segs.push([z(door.z1), z(DR)]);
+  segs.push([z(door.z1), DR + RIGHT_WALL_EXT]); // lange Wand läuft ins Esszimmer weiter
   for (const [a, b] of segs) {
     if (b - a > 0.002) {
       const m = boxMM(W, W + TR, 0, H, a, b, RM.wall);
@@ -211,20 +237,25 @@ export function buildRoom(R, RM) {
     interior.add(sg);
   }
 
-  // ---------- Decke (nur von unten sichtbar) ----------
-  const ceilGeo = new THREE.PlaneGeometry(W + TL + TR + 7, D + TB + 6);
+  // ---------- Decke (nur von unten sichtbar – von oben automatisch unsichtbar) ----------
+  const ceilGeo = new THREE.PlaneGeometry(W + TL + TR + 7, fz1 + TB);
   ceilGeo.rotateX(Math.PI / 2);
   const ceiling = new THREE.Mesh(ceilGeo, RM.ceiling);
-  ceiling.position.set((W + TR - TL) / 2, H, (-TB + D + 6) / 2);
+  ceiling.position.set((W + TR - TL) / 2, H, (-TB + fz1) / 2);
   ceiling.receiveShadow = true;
   ceiling.name = 'ceiling';
   root.add(ceiling);
 
-  // ---------- Außenansicht hinter dem Fenster ----------
-  // nur so groß, dass sie durchs Fenster zu sehen ist – nicht neben dem Raum
-  const sky = new THREE.Mesh(new THREE.PlaneGeometry(5.5, 4.2), RM.sky);
-  sky.position.set(W / 2, 1.05 + 0.62 * 4.2 - 2.1, -1.6);
+  // ---------- Außenansicht: Bild direkt hinter der Außenwand ----------
+  // liegt komplett hinter der Wand → nur durchs Fenster sichtbar, nie „daneben“
+  const sx0 = Math.max(-TL + 0.02, win.x0 - 0.7);
+  const sx1 = Math.min(W + TR - 0.02, win.x1 + 0.7);
+  const sy0 = Math.max(0.02, win.y0 - 0.55);
+  const sy1 = Math.min(H - 0.02, win.y1 + 0.6);
+  const sky = new THREE.Mesh(new THREE.PlaneGeometry(sx1 - sx0, sy1 - sy0), RM.sky);
+  sky.position.set((sx0 + sx1) / 2, (sy0 + sy1) / 2, -TB - 0.02);
   sky.name = 'sky';
+  sky.raycast = () => {};
   root.add(sky);
 
   // Wand-Silhouetten (wenn Wand ausgeblendet ist)
@@ -244,7 +275,24 @@ export function buildRoom(R, RM) {
     ghosts[k] = edges;
   }
 
-  return { root, walls, ghosts, floor, ceiling, sky, interior, thickness: { TB, TL, TR } };
+  // Eigene Material-Kopien je Wand, damit sie beim Ausblenden weich verblassen können
+  const fadeMats = {};
+  for (const [k, g] of Object.entries(walls)) {
+    const cache = new Map();
+    g.traverse((o) => {
+      if (!o.isMesh) return;
+      if (!cache.has(o.material)) {
+        const m = o.material.clone();
+        m.userData.baseOpacity = m.opacity;
+        m.userData.baseTransparent = m.transparent;
+        cache.set(o.material, m);
+      }
+      o.material = cache.get(o.material);
+    });
+    fadeMats[k] = [...cache.values()];
+  }
+
+  return { root, walls, ghosts, floor, ceiling, sky, interior, fadeMats, thickness: { TB, TL, TR } };
 }
 
 /** Schnittflächen (Grundriss): dunkle Wandquerschnitte auf Schnitthöhe */
@@ -255,7 +303,7 @@ export function buildPlanCaps(R, cutY) {
   const glassMat = new THREE.MeshBasicMaterial({ color: 0x7fb4d6 });
   const { W, D, DR, win } = R;
   const TB = backWallThickness(R);
-  const TL = WALL_T.left;
+  const TL = leftWallThickness(R);
   const TR = rightWallThickness(R);
   const y = cutY - 0.003; // knapp unter der Schnittebene (sonst flimmert es)
   const t = 0.004;
@@ -283,7 +331,7 @@ export function buildPlanCaps(R, cutY) {
   slab(W, W + TR, n.z1, door.z0);
   if (y > door.h) slab(W, W + TR, door.z0, door.z1);
   else slab(W + 0.03, W + 0.07, door.z0 + 0.03, door.z1 - 0.03, new THREE.MeshBasicMaterial({ color: 0x9b958c }));
-  slab(W, W + TR, door.z1, DR);
+  slab(W, W + TR, door.z1, DR + RIGHT_WALL_EXT);
   g.traverse((o) => { o.raycast = () => {}; o.renderOrder = 2; });
   return g;
 }

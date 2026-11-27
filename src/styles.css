@@ -485,6 +485,8 @@ table.mods tr:hover td { background: #faf7f2; cursor: pointer; }
 .dim-label.s-konflikt { animation: pulse 1.6s ease-in-out infinite; }
 @keyframes pulse { 50% { box-shadow: 0 0 0 4px rgba(185, 28, 28, 0.25); } }
 .dim-label.flash { outline: 3px solid #fbbf24; }
+.dim-label, .room-label, .zone-label { transition: opacity 0.15s; }
+.dim-label.occluded, .room-label.occluded, .zone-label.occluded { opacity: 0; pointer-events: none; }
 
 .room-label {
   font-size: 11px;

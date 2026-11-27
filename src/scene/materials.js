@@ -23,13 +23,18 @@ function woodMat(base, rough = 0.6, seed = 3, tile = 0.8) {
 
 /** Raum-Materialien (unabhängig vom Farbschema) */
 export function createRoomMaterials() {
-  const floorMap = tileTexture('#d8d3cb', '#bab3a8');
+  // Küche: helle Fliese
+  const floorMap = tileTexture('#e3dfd8', '#c7c0b5');
   floorMap.repeat.set(1 / 0.6, 1 / 0.6);
+  // Esszimmer: dunklerer Boden (Farbe/Material noch offen)
+  const diningMap = tileTexture('#9c8c77', '#857660', 23);
+  diningMap.repeat.set(1 / 0.6, 1 / 0.6);
   return {
     wall: std('#ebe6dd', 0.92, 0, { side: THREE.DoubleSide }),
     wallCut: std('#8d877e', 0.95),
-    floor: std('#ffffff', 0.62, 0, { map: floorMap }),
-    floorOuter: std('#ffffff', 0.62, 0, { map: floorMap.clone() }),
+    floor: std('#ffffff', 0.6, 0, { map: floorMap }),
+    floorDining: std('#ffffff', 0.66, 0, { map: diningMap }),
+    strip: std('#b9b6b0', 0.35, 0.85),
     ceiling: std('#f7f6f3', 0.95),
     windowFrame: std('#f6f6f4', 0.45),
     glass: new THREE.MeshPhysicalMaterial({

@@ -63,12 +63,13 @@ export class Annotations {
     return !!this.visibility[cat];
   }
 
-  material(color, { dashed = false, width = 1.8, opacity = 0.95 } = {}) {
-    const key = `${color}|${dashed}|${width}|${opacity}`;
+  material(color, { dashed = false, width = 1.8, opacity = 0.95, depthTest = true } = {}) {
+    const key = `${color}|${dashed}|${width}|${opacity}|${depthTest}`;
     if (!this.materials.has(key)) {
+      // depthTest: Maßlinien werden von Möbeln/Wänden verdeckt → sie „kleben“ an ihrem Ort
       const m = new LineMaterial({
-        color, linewidth: width, transparent: true, opacity, depthTest: false, depthWrite: false,
-        dashed, dashSize: 0.035, gapSize: 0.025, dashScale: 1,
+        color, linewidth: width, transparent: true, opacity, depthTest, depthWrite: false,
+        dashed, dashSize: 0.035, gapSize: 0.025, dashScale: 1, clipping: false,
       });
       m.resolution.copy(this.resolution);
       this.materials.set(key, m);

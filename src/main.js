@@ -51,14 +51,15 @@ const state = {
   showUppers: stored.showUppers ?? true,
   wallMode: stored.wallMode || 'auto',
   deco: stored.deco ?? true,
+  dimsOn: stored.dimsOn ?? true,
   quality: 'standard',
 };
 unitState.unit = state.unit;
 
 function save() {
   try {
-    const { variant, edited, windowAnchor, plan, style, cats, unit, bodyHeights, questionsDone, showUppers, wallMode, deco } = state;
-    localStorage.setItem(STORE_KEY, JSON.stringify({ variant, edited, windowAnchor, plan, style, cats, unit, bodyHeights, questionsDone, showUppers, wallMode, deco }));
+    const { variant, edited, windowAnchor, plan, style, cats, unit, bodyHeights, questionsDone, showUppers, wallMode, deco, dimsOn } = state;
+    localStorage.setItem(STORE_KEY, JSON.stringify({ variant, edited, windowAnchor, plan, style, cats, unit, bodyHeights, questionsDone, showUppers, wallMode, deco, dimsOn }));
   } catch { /* privater Modus o. ä. */ }
 }
 
@@ -81,7 +82,13 @@ let L = null;
 let checks = null;
 let selected = null;
 
-for (const c of DIM_CATS) viewer.annotations.setVisible(c.id, !!state.cats[c.id]);
+/** Hauptschalter „Maße“ + Einzelgruppen */
+function applyDimVisibility() {
+  for (const c of DIM_CATS) viewer.annotations.setVisible(c.id, state.dimsOn && !!state.cats[c.id]);
+  $('btnDims').classList.toggle('active', state.dimsOn);
+  viewer.requestRender();
+}
+applyDimVisibility();
 viewer.annotations.setVisible('auswahl', true);
 viewer.annotations.setVisible('messen', true);
 viewer.annotations.onLabelClick = (spec, el) => {
@@ -343,7 +350,8 @@ function focusCheck(c) {
 
 function setCat(id, on) {
   state.cats[id] = on;
-  viewer.annotations.setVisible(id, on);
+  if (on) state.dimsOn = true;
+  applyDimVisibility();
   save();
   renderDimToggles();
   renderLegend();
@@ -583,7 +591,7 @@ function renderModuleList() {
 
 function renderLegend() {
   const lg = $('legend');
-  const anyDims = DIM_CATS.some((c) => state.cats[c.id] && c.id !== 'beschriftung' && c.id !== 'zonen');
+  const anyDims = state.dimsOn && DIM_CATS.some((c) => state.cats[c.id] && c.id !== 'beschriftung' && c.id !== 'zonen');
   lg.classList.toggle('hidden', !anyDims || state.quality === 'foto');
   fill(lg,
     h('div', { class: 'unit' }, `Maße in ${state.unit}`),
@@ -784,6 +792,14 @@ function stopMeasure() {
   hideHint();
 }
 
+function toggleDims() {
+  state.dimsOn = !state.dimsOn;
+  save();
+  applyDimVisibility();
+  renderLegend();
+  toast(state.dimsOn ? 'Maße eingeblendet' : 'Maße ausgeblendet – nur die Küche', 1600);
+}
+$('btnDims').addEventListener('click', toggleDims);
 $('btnMeasure').addEventListener('click', () => (viewer.mode === 'measure' ? stopMeasure() : startMeasure()));
 $('btnWalk').addEventListener('click', () => (viewer.mode === 'walk' ? setView('uebersicht') : setView('begehen')));
 $('btnFull').addEventListener('click', () => {
@@ -815,6 +831,7 @@ window.addEventListener('keydown', (e) => {
     if (viewer.mode === 'measure') stopMeasure();
     else closeInfo();
   }
+  if ((e.key === 'h' || e.key === 'H') && viewer.mode !== 'walk') toggleDims();
   if (e.key === 'm' || e.key === 'M') { if (viewer.mode !== 'walk') (viewer.mode === 'measure' ? stopMeasure() : startMeasure()); }
   const idx = ['1', '2', '3', '4'].indexOf(e.key);
   if (idx >= 0 && viewer.mode !== 'walk') setVariant(VARIANT_ORDER[idx]);

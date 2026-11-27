@@ -35,6 +35,9 @@ export class Viewer {
     this.viewName = 'uebersicht';
     this.listeners = {};
     this.clipPlane = null;
+    this.wallFade = { back: 1, left: 1, right: 1 };
+    this.wallTarget = { back: 1, left: 1, right: 1 };
+    this.occ = { t: 0, pending: false };
 
     RectAreaLightUniformsLib.init();
 
@@ -84,6 +87,11 @@ export class Viewer {
     this.controlsO.screenSpacePanning = true;
     this.controlsO.enabled = false;
     this.controls = this.controlsP;
+    // links = drehen, Mitte (gedrückt halten) = verschieben, rechts = verschieben, Rad = zoomen
+    for (const c of [this.controlsP, this.controlsO]) {
+      c.mouseButtons = { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.PAN, RIGHT: THREE.MOUSE.PAN };
+    }
+    renderer.domElement.addEventListener('mousedown', (e) => { if (e.button === 1) e.preventDefault(); });
     for (const c of [this.controlsP, this.controlsO]) {
       c.addEventListener('start', () => { this.tween = null; this.emit('interact'); });
       c.addEventListener('change', () => { this.dirty = true; });
@@ -177,6 +185,9 @@ export class Viewer {
     this.ceilingLights[0].position.set(W / 2, H - 0.15, D * 0.3);
     this.ceilingLights[1].position.set(W / 2, H - 0.15, D * 0.75);
     this.updateOrthoFrustum();
+    // beim (Neu-)Aufbau keine Blende-Animation
+    this.updateWallTargets();
+    Object.assign(this.wallFade, this.wallTarget);
     this.applyWallVisibility();
     this.dirty = true;
   }
@@ -281,8 +292,13 @@ export class Viewer {
   }
 
   render() {
+    this.updateWallTargets();
     this.applyWallVisibility();
     this.filterAnnotations();
+    if (this.quality !== 'foto') {
+      if (performance.now() - this.occ.t > 140) this.updateOcclusion();
+      else this.occ.pending = true;
+    }
     this.scene.environmentIntensity = this.camera === this.ortho ? 0.38 : 0.5;
     const foto = this.quality === 'foto' && this.camera === this.persp && this.composer;
     this.renderer.clippingPlanes = this.clipPlane ? [this.clipPlane] : [];
@@ -307,27 +323,106 @@ export class Viewer {
     } else if (this.controls.enabled && this.controls.update()) {
       this.dirty = true;
     }
+    if (this.stepWallFade(Math.min(0.1, raw))) this.dirty = true;
+    // nach dem Bewegen die Verdeckung der Beschriftungen nachziehen
+    if (!this.dirty && this.occ.pending && performance.now() - this.occ.t > 140) this.dirty = true;
     if (this.dirty) {
       this.dirty = false;
       this.render();
     }
   }
 
-  applyWallVisibility() {
+  /** Welche Wände sollen sichtbar sein? (mit Hysterese, damit nichts flackert) */
+  updateWallTargets() {
     if (!this.room || !this.R) return;
     const p = this.camera.position;
-    const { W, H } = this.R;
-    const inside = { back: p.z > -0.05, left: p.x > -0.05, right: p.x < W + 0.05 };
+    const W = this.R.W;
+    const out = { back: -p.z, left: -p.x, right: p.x - W }; // > 0: Kamera außerhalb der Wand
     for (const k of ['back', 'left', 'right']) {
-      let vis = true;
-      if (this.wallMode === 'hide') vis = false;
-      else if (this.wallMode === 'auto') vis = inside[k];
-      this.room.walls[k].visible = vis;
-      this.room.ghosts[k].visible = !vis && this.wallMode !== 'show';
+      let t = this.wallTarget[k];
+      if (this.wallMode === 'hide') t = 0;
+      else if (this.wallMode === 'show') t = 1;
+      else if (out[k] > 0.3) t = 0;
+      else if (out[k] < 0.05) t = 1;
+      this.wallTarget[k] = t;
     }
-    const below = p.y < H - 0.02 && this.camera === this.persp;
-    this.room.sky.visible = below;
-    this.room.ceiling.visible = below && this.showCeiling !== false;
+  }
+
+  /** Wände weich ein-/ausblenden; gibt true zurück, solange sich etwas bewegt */
+  stepWallFade(dt) {
+    let moving = false;
+    for (const k of ['back', 'left', 'right']) {
+      const f = this.wallFade[k];
+      const t = this.wallTarget[k];
+      if (Math.abs(f - t) > 0.001) {
+        const step = dt / 0.35;
+        this.wallFade[k] = f < t ? Math.min(t, f + step) : Math.max(t, f - step);
+        moving = true;
+      }
+    }
+    return moving;
+  }
+
+  applyWallVisibility() {
+    if (!this.room || !this.R) return;
+    for (const k of ['back', 'left', 'right']) {
+      const f = this.wallFade[k];
+      this.room.walls[k].visible = f > 0.01;
+      for (const m of this.room.fadeMats?.[k] || []) {
+        const transparent = f < 0.999 || m.userData.baseTransparent;
+        if (m.transparent !== transparent) { m.transparent = transparent; m.needsUpdate = true; }
+        m.opacity = (m.userData.baseOpacity ?? 1) * f;
+        m.depthWrite = !m.userData.baseTransparent && f > 0.6;
+      }
+      this.room.ghosts[k].visible = f < 0.5 && this.wallMode !== 'show';
+      this.room.ghosts[k].material.opacity = 0.55 * (1 - f);
+    }
+    // Decke ist einseitig: von oben automatisch unsichtbar, von unten sichtbar – kein Umschalten nötig
+    this.room.ceiling.visible = this.showCeiling !== false;
+  }
+
+  /** Beschriftungen ausblenden, die hinter Möbeln/Wänden liegen (damit sie nicht „schweben“) */
+  updateOcclusion() {
+    this.occ.t = performance.now();
+    this.occ.pending = false;
+    const cam = this.camera;
+    const ortho = cam === this.ortho;
+    const viewDir = new THREE.Vector3();
+    cam.getWorldDirection(viewDir);
+    const p = new THREE.Vector3();
+    const origin = new THREE.Vector3();
+    const dir = new THREE.Vector3();
+    const rc = this.occRaycaster || (this.occRaycaster = new THREE.Raycaster());
+    const plane = this.clipPlane;
+    const visibleChain = (o) => { for (let x = o; x; x = x.parent) if (!x.visible) return false; return true; };
+    const blocks = (h) => {
+      if (!visibleChain(h.object)) return false;
+      const m = h.object.material;
+      if (m && m.transparent && m.opacity < 0.5) return false;
+      if (plane && plane.distanceToPoint(h.point) < -0.001) return false;
+      return true;
+    };
+    this.annotations.root.traverse((o) => {
+      if (!o.isCSS2DObject) return;
+      if (!visibleChain(o)) return;
+      o.getWorldPosition(p);
+      let dist;
+      if (ortho) {
+        origin.copy(p).addScaledVector(viewDir, -40);
+        dir.copy(viewDir);
+        dist = 40;
+      } else {
+        origin.copy(cam.position);
+        dir.copy(p).sub(origin);
+        dist = dir.length();
+        dir.normalize();
+      }
+      rc.set(origin, dir);
+      rc.near = 0;
+      rc.far = Math.max(0, dist - 0.04);
+      const hits = rc.intersectObject(this.world, true);
+      o.element.classList.toggle('occluded', hits.some(blocks));
+    });
   }
 
   setWallMode(m) {
@@ -346,7 +441,7 @@ export class Viewer {
       case 'vorne':
         return { pos: [W / 2 + 0.15, 1.62, D + 2.7], target: [W / 2, 1.12, 0.7], fov: 50 };
       case 'foto':
-        return { pos: [W - 0.12, 1.68, D + 2.05], target: [W * 0.36, 1.02, Dm * 0.3], fov: 52 };
+        return { pos: [W - 0.5, 1.68, D + 2.1], target: [W * 0.33, 1.0, Dm * 0.3], fov: 52 };
       case 'grundriss':
         return { pos: [W / 2, 14, D / 2 + 0.3 + 0.0001], target: [W / 2, 0, D / 2 + 0.3], ortho: true, clip: 'plan' };
       case 'rueckwand':
@@ -384,6 +479,8 @@ export class Viewer {
       this.updateOrthoFrustum(name);
       this.controlsO.target.set(...v.target);
       this.controlsO.enableRotate = name !== 'grundriss';
+      // im Grundriss verschiebt auch die linke Maustaste
+      this.controlsO.mouseButtons.LEFT = name === 'grundriss' ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE;
       this.ortho.lookAt(...v.target);
       this.controlsO.update();
       if (v.clip === 'plan') {
@@ -577,7 +674,7 @@ export class Viewer {
     const e = [[0, 1], [1, 2], [2, 3], [3, 0], [4, 5], [5, 6], [6, 7], [7, 4], [0, 4], [1, 5], [2, 6], [3, 7]];
     const geo = new LineSegmentsGeometry();
     geo.setPositions(e.flatMap(([a, b]) => [...c[a], ...c[b]]));
-    const line = new LineSegments2(geo, this.annotations.material(CHECK_COLORS.select, { width: 2.4 }));
+    const line = new LineSegments2(geo, this.annotations.material(CHECK_COLORS.select, { width: 2.4, depthTest: false }));
     line.renderOrder = 30;
     line.raycast = () => {};
     this.overlay.add(line);

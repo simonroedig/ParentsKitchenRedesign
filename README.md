@@ -10,6 +10,13 @@ Läuft im Browser, auch auf Tablet und Handy.
 | --- | --- | --- |
 | ![A](docs/renders/a-foto.jpg) | ![C](docs/renders/c-foto.jpg) | ![Bestand](docs/renders/bestand-foto.jpg) |
 
+## Bedienung
+
+- **Linke Maustaste**: drehen · **mittlere oder rechte Maustaste** (gedrückt halten): verschieben · **Mausrad**: zoomen
+- **Maße**-Knopf oben (oder Taste **H**): alle Maße auf einmal aus/ein – nur die Küche ansehen
+- Tasten **1–4**: Varianten wechseln · **M**: Messen · **Esc**: Auswahl/Messen beenden
+- Am Handy/Tablet: ein Finger drehen, zwei Finger zoomen/verschieben
+
 ## Was die Seite kann
 
 - **Varianten** oben umschalten: *Bestand*, *Entwurf A* (Halbinsel, Backofen unterm Kochfeld),
@@ -45,7 +52,7 @@ die rechte Wand ist aber 51 cm länger als die linke – **die offene Vorderkant
 | --- | --- | --- |
 | Raumhöhe | 242 cm | gemessen (grob) |
 | Breite hinten / vorne (quer) | 230 / 230 cm | gemessen → Seitenwände parallel |
-| Linke Wand | ca. 291 cm | gemessen (Bauplan 290,2) |
+| Linke Wand | ca. 291 cm, 27,5 cm dick (dahinter Wohnzimmer) | gemessen (Bauplan 290,2) |
 | Rechte Wand gesamt | ca. 342 cm | gemessen |
 | Fenster: links / Breite / rechts | 63 / 140 / 17 cm | gemessen – **Summe 220 ≠ 230 cm!** |
 | Fenster: Oberkante → Decke | 33 cm | gemessen |
@@ -59,6 +66,9 @@ die rechte Wand ist aber 51 cm länger als die linke – **die offene Vorderkant
 | Türrahmen → vorderes Wandende | 112 cm | gemessen |
 | Heizkörper | 10 cm tief, Lage/Breite angenommen | teils angenommen |
 | Heutiger Durchgang vorne rechts | knapp 90 cm | gemessen |
+| Boden | Küche hell, Esszimmer dunkler, Übergangsleiste entlang der schrägen Kante | – |
+
+Die rechte Wand läuft als lange Wand ins Esszimmer weiter (dahinter die Speisekammer).
 
 Alle Werte stehen in [`src/data/room.js`](src/data/room.js) – dort werden neue Messungen eingetragen.
 

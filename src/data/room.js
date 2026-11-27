@@ -6,7 +6,10 @@
 //   - "hinten"  = Rückwand mit Fenster (Ecken hinten links/rechts sind 90°)
 //   - "links"   = linke Wand (ca. 2,91 m)
 //   - "rechts"  = rechte Wand mit Kühlschrank-Aussparung und Tür zur Speisekammer (ca. 3,42 m)
-//   - "vorne"   = offene Seite zum Esszimmer – läuft SCHRÄG (rechts tiefer als links)
+//   - "vorne"   = offene Seite zum Esszimmer – läuft SCHRÄG (rechts tiefer als links).
+//                 Am Boden: Übergangsleiste, Küche heller Boden, Esszimmer dunkler.
+//   Hinter der linken Wand liegt das Wohnzimmer, die rechte Wand läuft als lange Wand
+//   ins Esszimmer weiter (dahinter die Speisekammer).
 
 export const STATUS = {
   gemessen: {
@@ -67,6 +70,10 @@ export const MEASUREMENTS = [
   {
     key: 'leftDepth', group: 'Raum', label: 'Linke Wand: Länge (hinten → vorne)',
     value: 2.91, status: 'gemessen', note: 'nachgemessen ca. 2,91–2,92 m (Bauplan: 2902 mm)',
+  },
+  {
+    key: 'leftWallThickness', group: 'Raum', label: 'Linke Wand: Dicke (zum Wohnzimmer)',
+    value: 0.275, status: 'gemessen', note: 'ca. 27,5 cm',
   },
   {
     key: 'rightDepth', group: 'Raum', label: 'Rechte Wand: Länge gesamt (hinten → vorne)',

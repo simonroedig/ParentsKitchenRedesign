@@ -100,6 +100,7 @@ export function buildFurniture(L, M, opts = {}) {
     if (it.type === 'fridge') g = fridge(it, M);
     else if (it.type === 'stool') g = stool(it, M);
     else if (it.type === 'hood') g = hood(it, R, M);
+    else if (it.type === 'cornerSink') g = cornerSinkMesh(it, ctx);
     if (g) {
       g.userData.pick = { kind: 'item', title: it.label, itemId: it.id };
       g.userData.itemId = it.id;
@@ -468,6 +469,56 @@ function stool(it, M) {
   ring.castShadow = true;
   g.add(ring);
   g.position.set(it.x, 0, it.z);
+  return g;
+}
+
+/** Diagonaler Eckspülenschrank (Bestand) */
+function cornerSinkMesh(it, ctx) {
+  const { P, M } = ctx;
+  const g = new THREE.Group();
+  const { c, d } = it;
+  const pl = P.plinth;
+  const ct = P.carcassTop;
+  const wTop = P.worktopHeight;
+  const diag = (k) => [[0.01, 0.01], [c, 0.01], [c, c + d - k - c], [c + d - k - c, c], [0.01, c]];
+  // Front-Diagonale x + z = c + d; Korpus 3,5 cm, Sockel 9 cm dahinter
+  const s2 = Math.SQRT2;
+  g.add(slabFromPoly(diag(0.035 * s2), [], ct - pl, ct, M.carcass));
+  g.add(slabFromPoly(diag(0.09 * s2), [], pl, pl, M.plinth));
+  // schräge Tür
+  const k = (c + d - 0.035 * s2) / 2; // Mitte der Korpus-Diagonale
+  const len = (c - (c + d - 0.035 * s2 - c)) * s2;
+  const door = new THREE.Group();
+  door.add(boxMM(-len / 2 + 0.004, len / 2 - 0.004, pl + 0.003, ct - 0.004, 0, NORM.frontThickness, M.front));
+  door.add(boxMM(-0.15, 0.15, ct - 0.06, ct - 0.048, NORM.frontThickness + 0.018, NORM.frontThickness + 0.03, M.handle));
+  door.add(boxMM(-0.14, -0.13, ct - 0.058, ct - 0.05, NORM.frontThickness, NORM.frontThickness + 0.018, M.handle));
+  door.add(boxMM(0.13, 0.14, ct - 0.058, ct - 0.05, NORM.frontThickness, NORM.frontThickness + 0.018, M.handle));
+  door.position.set(k, 0, k);
+  door.rotation.y = Math.PI / 4;
+  g.add(door);
+  // Becken (gedreht) + Rand + Armatur
+  const bg = new THREE.Group();
+  const { w: bw, d: bd } = it.basin;
+  const depth = NORM.sinkBasin.depth;
+  const basin = boxMM(-bw / 2 + 0.002, bw / 2 - 0.002, wTop - depth, wTop - 0.0005, -bd / 2 + 0.002, bd / 2 - 0.002, M.sink);
+  basin.castShadow = false;
+  bg.add(basin);
+  bg.add(cyl(0.035, 0.035, 0.004, M.faucet, 0, wTop - depth + 0.003, 0));
+  const ow = bw + 0.2;
+  const od = bd + 0.1;
+  const rim = slabFromPoly(
+    [[-ow / 2, -od / 2], [ow / 2, -od / 2], [ow / 2, od / 2], [-ow / 2, od / 2]],
+    [[[-bw / 2, -bd / 2], [bw / 2, -bd / 2], [bw / 2, bd / 2], [-bw / 2, bd / 2]]],
+    0.004, wTop + 0.004, M.sinkTop,
+  );
+  bg.add(rim);
+  bg.position.set(it.center[0], 0, it.center[1]);
+  bg.rotation.y = it.rot;
+  g.add(bg);
+  const f = faucet(M, 0, wTop + 0.004, 0, 0.24);
+  f.position.set(it.faucet[0], wTop + 0.004, it.faucet[1]);
+  f.rotation.y = it.rot;
+  g.add(f);
   return g;
 }
 

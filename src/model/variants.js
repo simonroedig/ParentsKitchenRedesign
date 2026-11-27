@@ -160,6 +160,34 @@ function peninsula(L, modules, { rounded = false, length, overhang, label = 'Hal
   return pen;
 }
 
+/**
+ * Diagonale Eckspüle (Bestand): Eckschrank c × c mit schräger Front und 45° gedrehtem Becken.
+ * Fügt ein eigenes Arbeitsplatten-Stück mit Ausschnitt hinzu.
+ */
+function cornerSink(L, c) {
+  const d = NORM.baseDepth;
+  const poly = [[0, 0], [c, 0], [c, d], [d, c], [0, c]];
+  const dd = [Math.SQRT1_2, Math.SQRT1_2]; // Richtung in den Raum (45°)
+  const ee = [Math.SQRT1_2, -Math.SQRT1_2]; // entlang der schrägen Front
+  const frontDist = (c + d) / Math.SQRT2; // Abstand der Front-Diagonale von der Ecke
+  const bc = frontDist - 0.08 - 0.20;
+  const center = [dd[0] * bc, dd[1] * bc];
+  const bw = 0.45;
+  const bd = 0.40;
+  const corner = (se, sd) => [center[0] + ee[0] * se * bw / 2 + dd[0] * sd * bd / 2, center[1] + ee[1] * se * bw / 2 + dd[1] * sd * bd / 2];
+  const hole = [corner(-1, -1), corner(1, -1), corner(1, 1), corner(-1, 1)];
+  (L.extraWorktops ||= []).push({
+    runId: 'corner', poly, holes: [hole], hobs: [],
+    walls: [{ wall: 'back', a0: 0, a1: c }, { wall: 'left', a0: 0, a1: c }],
+  });
+  L.item({
+    type: 'cornerSink', c, d, center, basin: { w: bw, d: bd }, rot: Math.PI / 4,
+    faucet: [center[0] - dd[0] * (bd / 2 + 0.05), center[1] - dd[1] * (bd / 2 + 0.05)],
+    label: 'Eckspüle diagonal im 45°-Winkel (Bestand)',
+    aabb: { minX: 0, maxX: c, minZ: 0, maxZ: c },
+  });
+}
+
 /** Wie weit der Eckschrank der linken Zeile verdeckt ist (bis zur Halbinsel) */
 function leftCornerBlind(L) {
   const f = peninsulaFrame(L.R, L.angled);
@@ -221,25 +249,25 @@ export function buildBestand(R) {
   L.styleOverride = 'bestand';
   L.angled = true; // die heutige Halbinsel folgt der schrägen Vorderkante
 
+  // Eckspüle: diagonal (45°) in der Ecke hinten links
+  const C = 0.90;
+  cornerSink(L, C);
+
   const left = L.baseRun({
-    id: 'left', label: 'Linke Zeile', origin: [0, 0], u: [0, 1], n: [1, 0], length: R.D, wall: 'left',
+    id: 'left', label: 'Linke Zeile', origin: [0, C], u: [0, 1], n: [1, 0], length: R.D - C, wall: 'left',
   });
   left.endPanel = true;
   left
-    .add(mod.corner(1.10, 0.60, 'start', 'Eckschrank (Bestand)'))
     .add(mod.drawers(0.60, 'Unterschrank mit Schubladen (Bestand)'))
     .add(mod.door(0.50, 'Unterschrank (Bestand)'))
     .add(mod.filler('Blende (Bestand)'))
     .add(mod.corner(0.70, Math.min(0.66, leftCornerBlind(L)), 'end', 'Eck-Leerraum zur Halbinsel (Bestand)'));
 
   const back = L.baseRun({
-    id: 'back', label: 'Rückwand', origin: [0, 0], u: [1, 0], n: [0, 1], length: R.W, start: 0.60, wall: 'back',
+    id: 'back', label: 'Rückwand', origin: [0, 0], u: [1, 0], n: [0, 1], length: R.W, start: C, wall: 'back',
   });
   back
-    .add(mod.sink(0.80, {
-      inset: true, basin: { w: 0.36, d: 0.40 }, basinOffset: -0.17,
-      label: 'Spüle mit Abtropffläche in der Ecke (Bestand)',
-    }))
+    .add(mod.door(0.50, 'Unterschrank (Bestand)'))
     .add(mod.drawers(0.30, 'Schmaler Unterschrank (Bestand)'))
     .add(mod.dishwasher(0.60, { label: 'Spülmaschine rechts unterm Fenster (Bestand)' }))
     .add(mod.filler());
@@ -255,19 +283,27 @@ export function buildBestand(R) {
     mod.filler('Abschluss (Bestand)'),
   ], { rounded: true, length: penLen, overhang: 0.40, label: 'Halbinsel mit runder Theke (schräg)' });
   pen.endPanel = true;
-  // runde Theke: über die Raumkante hinaus (lokale Koordinaten a = Lauf, b = Tiefe)
+  // Theke als „Bauch“: von der linken Wand bis zum Ende durchgehend gerundet
+  // (lokale Koordinaten a = entlang der Halbinsel, b = Tiefe, negativ = Richtung Esszimmer)
+  const BELLY = 0.40;
+  const belly = (t) => -BELLY * Math.sqrt(Math.max(0, 1 - (2 * t - 1) ** 2));
   pen.worktopPoly = (r) => {
     const d = r.depth;
     const Lp = r.length;
-    const loc = [];
-    loc.push([Lp - 0.10, d]);
+    const loc = [[Lp - 0.10, d]];
     arcLocal(loc, Lp - 0.10, d - 0.10, 0.10, Math.PI / 2, 0, 6);
-    loc.push([Lp, 0]);
-    arcLocal(loc, Lp - 0.40, 0, 0.40, 0, -Math.PI / 2, 14);
-    const aW = (0 - r.origin[0] + r.n[0] * 0.40) / r.u[0];
-    loc.push([aW, -0.40]);
-    return [[NORM.baseDepth, r.point(r.start, d)[1]], ...loc.map(([a, b]) => r.point(a, b)), [0, R.D], [NORM.baseDepth, R.D]];
+    const steps = 28;
+    for (let i = 0; i <= steps; i++) {
+      const t = 1 - i / steps;
+      loc.push([t * Lp, belly(t)]);
+    }
+    const pts = loc.map(([aa, bb]) => {
+      const p = r.point(aa, bb);
+      return [Math.max(0, p[0]), p[1]];
+    });
+    return [[NORM.baseDepth, r.point(r.start, d)[1]], ...pts, [NORM.baseDepth, R.D]];
   };
+  pen.bellyStools = [0.3, 0.72].map((t) => pen.point(t * pen.length, belly(t) - 0.14));
   pen.layout();
 
   L.upperRun({ id: 'up-back', wall: 'back', a0: 0, a1: Math.min(0.60, R.win.x0 - 0.02), bottom: P.upperBottom, top: R.H, label: 'Oberschrank (Bestand)' });
@@ -281,7 +317,9 @@ export function buildBestand(R) {
     type: 'hood', x: hc[0], z: hc[1], w: 0.90, d: 0.50, h: 0.22, rot: pen.theta,
     label: 'Dunstabzug an der Decke (Bestand)',
   });
-  stools(L, { style: 'wood', label: 'Hocker (Bestand)', seat: 0.63, dist: 0.0 });
+  for (const [x, z] of pen.bellyStools) {
+    L.item({ type: 'stool', style: 'wood', x, z, seat: 0.63, label: 'Hocker (Bestand)', obstacle: false });
+  }
   return L.finalize();
 }
 

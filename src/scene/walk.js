@@ -58,7 +58,12 @@ export class WalkControls {
     const r = this.radius;
     if (z < R.frontZ(Math.min(Math.max(x, 0), R.W))) {
       if (x < r || x > R.W - r || z < r) return false;
-    } else if (x < -2.4 || x > R.W + 2.4 || z > R.depthMax + 4.5) return false;
+    } else {
+      // rechts läuft die lange Wand weiter, links beginnt hinter der Wand das Wohnzimmer
+      const maxX = z < R.DR + 3.0 ? R.W - r : R.W + 2.4;
+      if (x < -2.4 || x > maxX || z > R.depthMax + 4.5) return false;
+      if (x < r && z < R.D + r) return false;
+    }
     for (const o of this.obstacles) {
       if (x > o.minX - r && x < o.maxX + r && z > o.minZ - r && z < o.maxZ + r) return false;
     }
