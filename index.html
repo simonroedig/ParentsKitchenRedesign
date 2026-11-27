@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Rödigs Küchen-Redesign</title>
+    <meta name="description" content="3D-Planung der neuen Küche von Familie Rödig – mit echten Maßen, Varianten und automatischen Prüfungen." />
+    <meta name="theme-color" content="#f6f4f0" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,600&display=swap" rel="stylesheet" />
+  </head>
+  <body>
+    <div id="app">
+      <header class="topbar">
+        <div class="brand">
+          <svg class="logo" viewBox="0 0 40 40" aria-hidden="true">
+            <rect x="3" y="7" width="34" height="26" rx="4" fill="#8b9a85" />
+            <rect x="7" y="11" width="12" height="10" rx="1.5" fill="#f6f4f0" opacity=".9" />
+            <rect x="21" y="11" width="12" height="18" rx="1.5" fill="#f6f4f0" opacity=".55" />
+            <rect x="7" y="23" width="12" height="6" rx="1.5" fill="#f6f4f0" opacity=".55" />
+            <rect x="3" y="5" width="34" height="3" rx="1.5" fill="#3b3f3a" />
+          </svg>
+          <div class="brand-text">
+            <h1>Rödigs Küchen-Redesign</h1>
+            <p>Neue Küche · 3D-Planung mit echten Maßen</p>
+          </div>
+        </div>
+        <nav class="variant-tabs" id="variantTabs" aria-label="Varianten"></nav>
+        <button class="btn icon-only menu-btn" id="menuBtn" aria-label="Einstellungen öffnen" title="Einstellungen">
+          <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+        </button>
+      </header>
+
+      <main class="layout">
+        <aside class="sidebar" id="sidebar" aria-label="Einstellungen und Prüfungen">
+          <section class="panel variant-panel" id="variantPanel"></section>
+
+          <details class="panel" id="checksPanel" open>
+            <summary><span>Prüfungen</span><span class="badges" id="checkBadges"></span></summary>
+            <div class="panel-body" id="checksList"></div>
+          </details>
+
+          <details class="panel" open>
+            <summary><span>Maße anzeigen</span></summary>
+            <div class="panel-body" id="dimToggles"></div>
+          </details>
+
+          <details class="panel" id="planPanel">
+            <summary><span>Planung anpassen</span></summary>
+            <div class="panel-body" id="planControls"></div>
+          </details>
+
+          <details class="panel">
+            <summary><span>Darstellung</span></summary>
+            <div class="panel-body" id="lookControls"></div>
+          </details>
+
+          <details class="panel" id="questionsPanel">
+            <summary><span>Bitte nachmessen</span><span class="badges" id="questionBadge"></span></summary>
+            <div class="panel-body" id="questionsList"></div>
+          </details>
+
+          <details class="panel" id="measurePanel">
+            <summary><span>Raummaße bearbeiten</span></summary>
+            <div class="panel-body" id="measureForm"></div>
+          </details>
+
+          <details class="panel">
+            <summary><span>Schrankliste</span></summary>
+            <div class="panel-body" id="moduleList"></div>
+          </details>
+
+          <footer class="side-footer">
+            <p>Alle Maße in Metern gerechnet, angezeigt in <span id="unitName">cm</span>. Möbelmaße sind Standard-Küchenmaße (Sockel, 60er Raster) – keine Herstellerplanung.</p>
+          </footer>
+        </aside>
+
+        <section class="stage" id="stage">
+          <div class="canvas-host" id="canvasHost"></div>
+
+          <div class="stage-top">
+            <div class="view-title" id="viewTitle"></div>
+            <div class="toolbar" role="toolbar" aria-label="Werkzeuge">
+              <button class="btn tool" id="btnMeasure" title="Messen: zwei Punkte anklicken">
+                <svg viewBox="0 0 24 24"><path d="M3 17 17 3l4 4L7 21z" /><path d="m7 13 2 2M10 10l2 2M13 7l2 2" /></svg>
+                <span>Messen</span>
+              </button>
+              <button class="btn tool" id="btnWalk" title="Durch die Küche gehen">
+                <svg viewBox="0 0 24 24"><circle cx="13" cy="4" r="2" /><path d="m9 21 2-6 3 3v3M11 15l1-5 3 3h3M8 11l4-3" /></svg>
+                <span>Begehen</span>
+              </button>
+              <button class="btn tool" id="btnPhoto" title="Foto in hoher Qualität speichern">
+                <svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg>
+                <span>Foto</span>
+              </button>
+              <button class="btn tool icon-only" id="btnFull" title="Vollbild">
+                <svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="mode-hint hidden" id="modeHint"></div>
+          <div class="infocard hidden" id="infoCard" role="dialog" aria-live="polite"></div>
+          <div class="legend" id="legend"></div>
+
+          <nav class="viewbar" id="viewBar" aria-label="Ansichten"></nav>
+          <div class="toast" id="toast" role="status"></div>
+          <div class="loading" id="loading"><div class="spinner"></div><p>Küche wird aufgebaut …</p></div>
+        </section>
+      </main>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
