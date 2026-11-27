@@ -1,7 +1,7 @@
 // Messwerkzeug: zwei Punkte anklicken → Abstand. Ecken werden eingefangen,
 // optional nur entlang einer Achse (waagerecht/senkrecht) gemessen.
 import * as THREE from 'three';
-import { CHECK_COLORS } from './annotations.js';
+import { CHECK_COLORS, disposeAnnotation } from './annotations.js';
 
 const SNAP = 0.03;
 
@@ -96,7 +96,7 @@ export class MeasureTool {
   clearPreview() {
     if (this.previewGroup) {
       this.v.annotations.group('messen').remove(this.previewGroup);
-      this.previewGroup.traverse((o) => o.geometry?.dispose?.());
+      disposeAnnotation(this.previewGroup);
       this.previewGroup = null;
     }
   }
@@ -140,7 +140,7 @@ export class MeasureTool {
     if (i < 0) return;
     const it = this.items[i];
     this.v.annotations.group('messen').remove(it.group);
-    it.group?.traverse((o) => o.geometry?.dispose?.());
+    if (it.group) disposeAnnotation(it.group);
     for (const m of it.markers) { this.markers.remove(m); m.geometry.dispose(); }
     this.items.splice(i, 1);
     this.onChange?.(this.items);

@@ -6,7 +6,7 @@ import { QUESTIONS } from './data/questions.js';
 import { STYLES, DEFAULT_STYLE } from './data/styles.js';
 import { deriveRoom } from './model/derive.js';
 import { buildVariant, VARIANT_META, VARIANT_ORDER } from './model/variants.js';
-import { roomDims, layoutDims, roomLabels } from './model/annotate.js';
+import { roomDims, layoutDims, roomLabels, roomAngles } from './model/annotate.js';
 import { computeChecks } from './model/checks.js';
 import { fmtLen, fmtShort, unitState, fmtArea } from './model/format.js';
 import { Viewer, VIEWS } from './scene/viewer.js';
@@ -125,6 +125,7 @@ function buildAnnotations() {
   const ann = viewer.annotations;
   ann.clear(DIM_CATS.map((c) => c.id));
   for (const d of roomDims(R, statusOf)) ann.addDim(d);
+  for (const a of roomAngles(R)) ann.addAngle(a);
   // Unsicherheitsbereich Fenster
   if (R.win.conflict) {
     const d = Math.abs(R.win.diff);
@@ -331,6 +332,9 @@ function focusCheck(c) {
   } else if (c.focus === 'fenster') {
     setCat('fenster', true);
     viewer.setView('rueckwand');
+  } else if (c.focus === 'vorne') {
+    setCat('raum', true);
+    viewer.setView('grundriss');
   } else if (c.focus === 'rechts' || c.focus === 'nische') {
     setCat('rechts', true);
     viewer.setView('rechts');
@@ -398,7 +402,7 @@ function renderPlanControls() {
     });
     let hint = '';
     if (k === 'worktopHeight') hint = `Sockel ${fmtLen(L.P.plinth)} + Korpus ${fmtLen(L.P.korpus)} + Platte ${fmtLen(L.P.topT)}`;
-    if (k === 'peninsulaLength') hint = 'Länger = mehr Abstellfläche, aber schmalerer Durchgang';
+    if (k === 'peninsulaLength') hint = 'Gemessen entlang der Halbinsel. Länger = mehr Abstellfläche, aber schmalerer Durchgang';
     if (k === 'upperGap') hint = `Unterkante Oberschrank bei ${fmtLen(L.P.upperBottom)}`;
     return h('div', { class: `slider${disabled ? ' disabled' : ''}` },
       h('div', { class: 'lab' }, h('span', {}, lim.label), out), input, hint ? h('div', { class: 'hint' }, hint) : null);
@@ -422,6 +426,10 @@ function renderPlanControls() {
   }
   fill(box,
     isBestand ? h('p', { class: 'hint' }, 'Im Bestand sind die Maße fest – Regler wirken auf die Entwürfe.') : null,
+    h('div', { class: `row${isBestand || noPen ? ' disabled' : ''}`, style: { marginTop: 0, marginBottom: '12px' } },
+      h('label', {}, 'Halbinsel'),
+      seg(['schraeg', 'gerade'], state.plan.peninsulaAngle, (a) => { state.plan.peninsulaAngle = a; save(); rebuildLayout(); },
+        { schraeg: 'schräg wie die Raumkante', gerade: 'gerade (90°)' })),
     ...sliders,
     h('div', { class: 'fgroup' }, 'Ergonomie'),
     mk(0, 'Mama'),

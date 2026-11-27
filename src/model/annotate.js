@@ -9,17 +9,25 @@ import { NORM } from '../data/standards.js';
  */
 export function roomDims(R, statusOf) {
   const dims = [];
-  const { W, D, DR, H, win } = R;
+  const { W, D, DR, H, win, front } = R;
   const st = (k) => statusOf(k);
   const push = (d) => dims.push(d);
 
   // ---------------- Raum ----------------
-  push({ cat: 'raum', a: [0, H, 0], b: [W, H, 0], dir: [0, 0, -1], off: 0.42, value: W, status: st('backWidth'), label: 'Rückwand' });
+  push({ cat: 'raum', a: [0, H, 0], b: [W, H, 0], dir: [0, 0, -1], off: 0.5, value: W, status: st('backWidth'), label: 'Rückwand' });
   push({ cat: 'raum', a: [0, H, 0], b: [0, H, D], dir: [-1, 0, 0], off: 0.4, value: D, status: st('leftDepth'), label: 'Linke Wand' });
   push({ cat: 'raum', a: [W, H, 0], b: [W, H, DR], dir: [1, 0, 0], off: 0.36, value: DR, status: st('rightDepth'), label: 'Rechte Wand' });
-  push({ cat: 'raum', a: [0, 0, D], b: [0, H, D], dir: [-1, 0, 0], off: 0.32, value: H, status: st('height'), label: 'Raumhöhe' });
-  // Raumöffnung zum Esszimmer
-  push({ cat: 'raum', a: [0, 0.005, D], b: [W, 0.005, D], dir: [0, 0, 1], off: 0.0, value: W, status: 'abgeleitet', label: 'Öffnung zum Esszimmer', noExt: true });
+  push({ cat: 'raum', a: [0, 0, D], b: [0, H, D], dir: [-1, 0, 0], off: 0.32, value: H, status: st('height'), label: 'Raumhöhe', tick: [0, 0, 1] });
+  // vorne quer gemessen (parallel zur Rückwand)
+  push({ cat: 'raum', a: [0, 0.01, D], b: [W, 0.01, D], dir: [0, 0, 1], off: 0, value: v(R, 'frontWidth'), status: st('frontWidth'), label: 'Vorne quer (links → rechts)' });
+  // schräge Vorderkante
+  if (DR - D > 0.01) {
+    push({
+      cat: 'raum', a: [0, 0.01, D], b: [W, 0.01, DR], dir: [-front.u[1], 0, front.u[0]], off: 0.22,
+      value: front.len, status: 'abgeleitet', label: 'Schräge Vorderkante (berechnet)',
+    });
+    push({ cat: 'raum', a: [W, 0.01, D], b: [W, 0.01, DR], dir: [1, 0, 0], off: 0.12, value: DR - D, status: 'abgeleitet', label: 'Rechts länger als links' });
+  }
 
   // ---------------- Fenster ----------------
   const yc = win.y0 - 0.1;
@@ -49,6 +57,9 @@ export function roomDims(R, statusOf) {
   push({ cat: 'fenster', a: [xv, 0, z0], b: [xv, win.y0, z0], dir: [0, 0, 1], off: 0.0, tick: [1, 0, 0], value: win.y0, status: st('winSill'), label: 'Boden → Fenster (Brüstung)' });
   push({ cat: 'fenster', a: [xv, win.y0, z0], b: [xv, win.y1, z0], dir: [0, 0, 1], off: 0.0, tick: [1, 0, 0], value: win.h, status: win.h < 0.2 ? 'konflikt' : 'abgeleitet', label: 'Fensterhöhe (berechnet)' });
   push({ cat: 'fenster', a: [xv, win.y1, z0], b: [xv, H, z0], dir: [0, 0, 1], off: 0.0, tick: [1, 0, 0], value: H - win.y1, status: st('winTopGap'), label: 'Fenster → Decke' });
+  // Fensternische (Tiefe bis zur Scheibe)
+  const xr0 = win.x0 + 0.12;
+  push({ cat: 'fenster', a: [xr0, win.y0 + 0.01, 0], b: [xr0, win.y0 + 0.01, -win.reveal], dir: [0, 1, 0], off: 0, value: win.reveal, status: st('winReveal'), label: 'Fensternische: Wand → Glas' });
 
   // ---------------- Rechte Wand ----------------
   const n = R.right.niche;
@@ -58,28 +69,40 @@ export function roomDims(R, statusOf) {
   const segs = [
     [0, n.z0, st('fridgeOffset'), 'Ecke → Kühlschrank-Aussparung'],
     [n.z0, n.z1, st('nicheWidth'), 'Kühlschrank-Aussparung'],
-    [n.z1, door.z0, st('doorGap'), 'Aussparung → Tür'],
-    [door.z0, door.z1, st('doorWidth'), 'Türöffnung Speisekammer'],
+    [n.z1, door.frameZ0, st('doorGap'), 'Aussparung → Türrahmen'],
+    [door.frameZ0, door.z0, st('doorFrame'), 'Türrahmen'],
+    [door.z0, door.z1, st('doorWidth'), 'Durchgang Speisekammer'],
+    [door.z1, door.frameZ1, st('doorFrame'), 'Türrahmen'],
+    [door.frameZ1, DR, st('restAfterDoor'), 'Türrahmen → vorderes Wandende'],
   ];
-  for (const [a, b, s, label] of segs) {
-    push({ cat: 'rechts', a: [xr, yr, a], b: [xr, yr, b], dir: [-1, 0, 0], off: 0.0, tick: [0, 1, 0], value: b - a, status: s, label });
+  for (const [a, b, s2, label] of segs) {
+    push({ cat: 'rechts', a: [xr, yr, a], b: [xr, yr, b], dir: [-1, 0, 0], off: 0.0, tick: [0, 1, 0], value: b - a, status: s2, label, small: b - a < 0.12 });
   }
-  const rest = R.right.rest.len;
-  push({
-    cat: 'rechts', a: [xr, yr, door.z1], b: [xr, yr, DR], dir: [-1, 0, 0], off: 0.0, tick: [0, 1, 0], value: rest,
-    status: Math.abs(rest - 1.0) > 0.15 ? 'konflikt' : 'abgeleitet', label: 'Tür → Wandende (Rest)',
-    text: Math.abs(rest - 1.0) > 0.15 ? `${fmtShort(rest)} (gesagt ≈ 100)` : null,
-  });
+  push({ cat: 'rechts', a: [xr, 1.6, door.frameZ0], b: [xr, 1.6, door.frameZ1], dir: [-1, 0, 0], off: 0.0, tick: [0, 1, 0], value: door.frameZ1 - door.frameZ0, status: 'abgeleitet', label: 'Tür inkl. Rahmen' });
   if (n.depth > 0.01) {
-    push({ cat: 'rechts', a: [W, n.height < H ? n.height - 0.05 : H - 0.25, n.z1 - 0.06], b: [W + n.depth, n.height < H ? n.height - 0.05 : H - 0.25, n.z1 - 0.06], dir: [0, 1, 0], off: 0.0, value: n.depth, status: st('nicheDepth'), label: 'Tiefe der Aussparung' });
+    const yy = n.height < H ? n.height - 0.05 : H - 0.25;
+    push({ cat: 'rechts', a: [W, yy, n.z1 - 0.06], b: [W + n.depth, yy, n.z1 - 0.06], dir: [0, 1, 0], off: 0.0, value: n.depth, status: st('nicheDepth'), label: 'Tiefe der Aussparung' });
   }
-  push({ cat: 'rechts', a: [xr, 0, door.z0 + 0.12], b: [xr, door.h, door.z0 + 0.12], dir: [-1, 0, 0], off: 0.0, tick: [0, 0, 1], value: door.h, status: st('doorHeight'), label: 'Türhöhe' });
+  push({ cat: 'rechts', a: [xr, 0, door.z0 + 0.12], b: [xr, door.h, door.z0 + 0.12], dir: [-1, 0, 0], off: 0.0, tick: [0, 0, 1], value: door.h, status: st('doorHeight'), label: 'Türhöhe (Durchgang)' });
   const rad = R.right.radiator;
-  if (rest > 0.15) {
+  if (R.right.rest.len > 0.15) {
     push({ cat: 'rechts', a: [W - rad.depth, rad.y1 + 0.03, rad.z0], b: [W - rad.depth, rad.y1 + 0.03, rad.z1], dir: [0, 1, 0], off: 0.0, value: rad.w, status: st('radWidth'), label: 'Heizkörper Breite' });
     push({ cat: 'rechts', a: [W - rad.depth - 0.01, rad.y0, rad.z1 + 0.04], b: [W - rad.depth - 0.01, rad.y1, rad.z1 + 0.04], dir: [-1, 0, 0], off: 0.0, tick: [0, 0, 1], value: rad.y1 - rad.y0, status: st('radHeight'), label: 'Heizkörper Höhe' });
+    push({ cat: 'rechts', a: [W - rad.depth - 0.02, rad.y0 - 0.05, door.frameZ1], b: [W - rad.depth - 0.02, rad.y0 - 0.05, rad.z0], dir: [-1, 0, 0], off: 0.0, tick: [0, 1, 0], value: rad.z0 - door.frameZ1, status: st('radOffset'), label: 'Türrahmen → Heizkörper', small: true });
   }
   return dims;
+}
+
+const v = (R, k) => R.values[k];
+
+/** Winkel an der schrägen Vorderkante */
+export function roomAngles(R) {
+  const { W, D, DR, front } = R;
+  if (DR - D < 0.01) return [];
+  return [
+    { cat: 'raum', center: [0, 0.02, D], from: [0, -1], to: front.u, r: 0.38, value: front.angleLeft, status: 'abgeleitet', label: 'Winkel vorne links (berechnet)' },
+    { cat: 'raum', center: [W, 0.02, DR], from: [-front.u[0], -front.u[1]], to: [0, -1], r: 0.38, value: front.angleRight, status: 'abgeleitet', label: 'Winkel vorne rechts (berechnet)' },
+  ];
 }
 
 /** Möbel-Maßketten: Modulbreiten, Tiefen, Höhen */
@@ -199,9 +222,9 @@ export function roomLabels(R) {
   const rad = R.right.radiator;
   const out = [
     { text: 'Fenster', pos: [win.cx, win.y1 + 0.08, 0.02], kind: 'room' },
-    { text: 'Speisekammer', pos: [W - 0.02, door.h + 0.08, (door.z0 + door.z1) / 2], kind: 'room' },
+    { text: 'Speisekammer', pos: [W - 0.02, door.h + door.frame + 0.08, (door.z0 + door.z1) / 2], kind: 'room' },
     { text: 'Kühlschrank-Nische', pos: [W - 0.12, 1.05, (n.z0 + n.z1) / 2], kind: 'room' },
-    { text: 'Esszimmer (offen)', pos: [W / 2, 0.02, D + 1.25], kind: 'room big' },
+    { text: 'Esszimmer (offen)', pos: [W / 2, 0.02, Math.max(D, R.DR) + 1.0], kind: 'room big' },
   ];
   if (R.right.rest.len > 0.15) out.push({ text: 'Heizkörper', pos: [W - 0.12, rad.y1 + 0.12, (rad.z0 + rad.z1) / 2], kind: 'room' });
   return out;

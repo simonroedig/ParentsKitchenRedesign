@@ -104,18 +104,66 @@ function backRunModern(L) {
   return back;
 }
 
-function peninsula(L, modules, { rounded = false } = {}) {
+/**
+ * Lage der Halbinsel: „schräg“ = parallel zur schrägen Vorderkante des Raums
+ * (wie die heutige Halbinsel), „gerade“ = rechtwinklig zur linken Wand.
+ * Die Rückseite der Halbinsel (Esszimmerseite) beginnt an der linken Wand bei (0, D).
+ */
+export function peninsulaFrame(R, angled = true) {
+  const a = angled ? R.front.alpha : 0;
+  const u = [Math.cos(a), Math.sin(a)];
+  const n = [Math.sin(a), -Math.cos(a)]; // Fronten zeigen in die Küche
+  const d = NORM.baseDepth;
+  const x0 = NORM.baseDepth; // Frontlinie der linken Zeile
+  // Laufposition, an der die Küchenkante der Halbinsel die Front der linken Zeile trifft
+  const aIn = (x0 - n[0] * d) / u[0];
+  // ab hier kollidieren rechtwinklige Module nicht mehr mit der linken Zeile
+  const aS = Math.max(x0 / u[0], aIn);
+  const zIn = R.D + u[1] * aIn + n[1] * d;
+  return { origin: [0, R.D], u, n, alpha: a, aIn, aS, zIn };
+}
+
+/** Arbeitsplatte der Halbinsel inkl. Dreieck vor der linken Zeile und Theken-Überstand */
+function peninsulaWorktop(r, R) {
+  const d = r.depth;
+  const ov = r.overhang;
+  const aEnd = r.modules.at(-1)?.s1 ?? r.length;
+  const x0 = NORM.baseDepth;
+  const pts = [[x0, r.point(r.start, d)[1]], r.point(aEnd, d), r.point(aEnd, -ov)];
+  if (ov > 0.001) {
+    const aW = (0 - r.origin[0] + r.n[0] * ov) / r.u[0];
+    pts.push(r.point(aW, -ov), [0, R.D]);
+  } else {
+    pts.push([0, R.D]);
+  }
+  pts.push([x0, R.D]);
+  return pts;
+}
+
+function peninsula(L, modules, { rounded = false, length, overhang, label = 'Halbinsel' } = {}) {
   const { R, P } = L;
+  const f = peninsulaFrame(R, L.angled);
   const pen = L.baseRun({
-    id: 'pen', label: 'Halbinsel', origin: [0, R.D], u: [1, 0], n: [0, -1],
-    length: P.peninsulaLength, start: NORM.baseDepth,
-    overhang: P.barOverhang, overhangStart: 0,
+    id: 'pen', label, origin: f.origin, u: f.u, n: f.n,
+    length: length ?? P.peninsulaLength, start: f.aIn,
+    overhang: overhang ?? P.barOverhang, overhangStart: 0,
     backPanel: true, waterfallEnd: !rounded,
   });
+  pen.alpha = f.alpha;
   pen.continuesAtStart = true; // Eckfeld der linken Zeile gehört zur Arbeitsfläche
   pen.freeEnd = true;
+  if (f.aS - f.aIn > 0.003) {
+    pen.add(mod.panel(f.aS - f.aIn, 'Passstück (schräger Anschluss an die linke Zeile)', { wedge: true }));
+  }
   for (const m of modules) pen.add(m);
+  pen.worktopPoly = (r) => peninsulaWorktop(r, R);
   return pen;
+}
+
+/** Wie weit der Eckschrank der linken Zeile verdeckt ist (bis zur Halbinsel) */
+function leftCornerBlind(L) {
+  const f = peninsulaFrame(L.R, L.angled);
+  return Math.max(0.3, L.R.D - f.zIn);
 }
 
 function fridgeInNiche(L, { finish = 'steel', height = NORM.fridgeHeight, label } = {}) {
@@ -135,18 +183,16 @@ function fridgeInNiche(L, { finish = 'steel', height = NORM.fridgeHeight, label 
   });
 }
 
-function stools(L, { style = 'modern' } = {}) {
-  const { R, P } = L;
-  const len = P.peninsulaLength;
-  if (P.barOverhang < 0.12) return;
+function stools(L, { style = 'modern', label = 'Barhocker (Sitzhöhe ca. 65 cm)', seat, dist } = {}) {
+  const { P } = L;
+  const pen = L.runs.find((r) => r.id === 'pen');
+  if (!pen || pen.overhang < 0.12) return;
+  const len = pen.length;
   const count = Math.max(1, Math.min(3, Math.floor((len + 0.05) / 0.58)));
   const step = len / count;
   for (let i = 0; i < count; i++) {
-    const x = step * (i + 0.5);
-    L.item({
-      type: 'stool', style, x, z: R.D + P.barOverhang + 0.06, seat: P.worktopHeight - 0.27,
-      label: 'Barhocker (Sitzhöhe ca. 65 cm)', obstacle: false,
-    });
+    const [x, z] = pen.point(step * (i + 0.5), -pen.overhang - (dist ?? 0.06));
+    L.item({ type: 'stool', style, x, z, seat: seat ?? P.worktopHeight - 0.27, label, obstacle: false });
   }
 }
 
@@ -173,6 +219,7 @@ export function buildBestand(R) {
   }, R.H);
   const L = new Layout(R, P, VARIANT_META.bestand);
   L.styleOverride = 'bestand';
+  L.angled = true; // die heutige Halbinsel folgt der schrägen Vorderkante
 
   const left = L.baseRun({
     id: 'left', label: 'Linke Zeile', origin: [0, 0], u: [0, 1], n: [1, 0], length: R.D, wall: 'left',
@@ -183,7 +230,7 @@ export function buildBestand(R) {
     .add(mod.drawers(0.60, 'Unterschrank mit Schubladen (Bestand)'))
     .add(mod.door(0.50, 'Unterschrank (Bestand)'))
     .add(mod.filler('Blende (Bestand)'))
-    .add(mod.corner(0.70, 0.60, 'end', 'Eck-Leerraum zur Halbinsel (Bestand)'));
+    .add(mod.corner(0.70, Math.min(0.66, leftCornerBlind(L)), 'end', 'Eck-Leerraum zur Halbinsel (Bestand)'));
 
   const back = L.baseRun({
     id: 'back', label: 'Rückwand', origin: [0, 0], u: [1, 0], n: [0, 1], length: R.W, start: 0.60, wall: 'back',
@@ -197,48 +244,51 @@ export function buildBestand(R) {
     .add(mod.dishwasher(0.60, { label: 'Spülmaschine rechts unterm Fenster (Bestand)' }))
     .add(mod.filler());
 
-  const pen = L.baseRun({
-    id: 'pen', label: 'Halbinsel mit runder Theke', origin: [0, R.D], u: [1, 0], n: [0, -1],
-    length: 1.30, start: 0.60, backPanel: true, overhang: 0.35, overhangStart: 0,
-  });
-  pen.freeEnd = true;
-  pen.continuesAtStart = true;
+  // Länge so, dass zwischen Halbinsel-Ecke und rechter Wand der gemessene Durchgang (ca. 90 cm) bleibt
+  const pf = peninsulaFrame(R, true);
+  const penLen = Math.max(pf.aS + 0.62, (R.W - R.values.entrancePassage - NORM.baseDepth * pf.n[0]) / pf.u[0]);
+  const pen = peninsula(L, [
+    mod.hobOven(0.60, {
+      hob: { w: 0.58, d: 0.51, kind: 'ceran' },
+      label: 'Ceran-Kochfeld + Backofen darunter (Bestand)',
+    }),
+    mod.filler('Abschluss (Bestand)'),
+  ], { rounded: true, length: penLen, overhang: 0.40, label: 'Halbinsel mit runder Theke (schräg)' });
   pen.endPanel = true;
-  pen.add(mod.hobOven(0.60, {
-    hob: { w: 0.58, d: 0.51, kind: 'ceran' },
-    label: 'Ceran-Kochfeld + Backofen darunter (Bestand)',
-  }));
-  pen.add(mod.filler('Abschluss (Bestand)'));
-  // runde Theke: über die Raumkante (2902 mm) hinaus
+  // runde Theke: über die Raumkante hinaus (lokale Koordinaten a = Lauf, b = Tiefe)
   pen.worktopPoly = (r) => {
-    const D = R.D;
+    const d = r.depth;
     const Lp = r.length;
-    const pts = [[0.60, D - 0.60], [Lp - 0.10, D - 0.60]];
-    arc(pts, Lp - 0.10, D - 0.50, 0.10, -Math.PI / 2, 0, 6);
-    pts.push([Lp, D]);
-    arc(pts, Lp - 0.40, D, 0.40, 0, Math.PI / 2, 14);
-    pts.push([0, D + 0.40], [0, D], [0.60, D]);
-    return pts;
+    const loc = [];
+    loc.push([Lp - 0.10, d]);
+    arcLocal(loc, Lp - 0.10, d - 0.10, 0.10, Math.PI / 2, 0, 6);
+    loc.push([Lp, 0]);
+    arcLocal(loc, Lp - 0.40, 0, 0.40, 0, -Math.PI / 2, 14);
+    const aW = (0 - r.origin[0] + r.n[0] * 0.40) / r.u[0];
+    loc.push([aW, -0.40]);
+    return [[NORM.baseDepth, r.point(r.start, d)[1]], ...loc.map(([a, b]) => r.point(a, b)), [0, R.D], [NORM.baseDepth, R.D]];
   };
+  pen.layout();
 
   L.upperRun({ id: 'up-back', wall: 'back', a0: 0, a1: Math.min(0.60, R.win.x0 - 0.02), bottom: P.upperBottom, top: R.H, label: 'Oberschrank (Bestand)' });
   L.upperRun({ id: 'up-left', wall: 'left', a0: 0.35, a1: R.D, bottom: P.upperBottom, top: R.H, label: 'Oberschränke (Bestand)' });
 
   fridgeInNiche(L, { finish: 'white', height: 1.70, label: 'Kühlschrank (Bestand)' });
 
+  const hobMod = pen.modules.find((m) => m.hob);
+  const hc = pen.point((hobMod.s0 + hobMod.s1) / 2, pen.depth - 0.32);
   L.item({
-    type: 'hood', x: 0.90, z: R.D - 0.32, w: 0.90, d: 0.50, h: 0.22,
+    type: 'hood', x: hc[0], z: hc[1], w: 0.90, d: 0.50, h: 0.22, rot: pen.theta,
     label: 'Dunstabzug an der Decke (Bestand)',
   });
-  for (const x of [0.35, 0.95]) {
-    L.item({ type: 'stool', style: 'wood', x, z: R.D + 0.42, seat: 0.63, label: 'Hocker (Bestand)', obstacle: false });
-  }
+  stools(L, { style: 'wood', label: 'Hocker (Bestand)', seat: 0.63, dist: 0.0 });
   return L.finalize();
 }
 
 export function buildA(R, P0) {
   const P = planHeights(P0, R.H);
   const L = new Layout(R, P, VARIANT_META.a);
+  L.angled = P.peninsulaAngle !== 'gerade';
   backRunModern(L);
   const left = L.baseRun({
     id: 'left', label: 'Linke Zeile', origin: [0, NORM.baseDepth], u: [0, 1], n: [1, 0],
@@ -250,7 +300,7 @@ export function buildA(R, P0) {
     .add(mod.filler('Passblende Innenecke'))
     .add(mod.drawers(0.60, 'Unterschrank 60 – Auszüge für Töpfe & Pfannen'))
     .add(mod.drawers(0.50, 'Unterschrank 50 – Besteck & Vorräte'))
-    .add(mod.corner(1.10, 0.60, 'end', 'Eckschrank 110 zur Halbinsel (Eckauszug)'));
+    .add(mod.corner(1.10, leftCornerBlind(L), 'end', 'Eckschrank 110 zur Halbinsel (Eckauszug)'));
 
   peninsula(L, [
     mod.hobOven(0.60, { label: 'Kochfeld 60 mit integriertem Abzug + Backofen darunter' }),
@@ -267,6 +317,7 @@ export function buildA(R, P0) {
 export function buildB(R, P0) {
   const P = planHeights(P0, R.H);
   const L = new Layout(R, P, VARIANT_META.b);
+  L.angled = P.peninsulaAngle !== 'gerade';
   backRunModern(L);
   const left = L.baseRun({
     id: 'left', label: 'Linke Zeile', origin: [0, NORM.baseDepth], u: [0, 1], n: [1, 0],
@@ -277,7 +328,7 @@ export function buildB(R, P0) {
     .add(mod.filler('Passblende Innenecke'))
     .add(mod.tallOven(0.60))
     .add(mod.drawers(0.50, 'Unterschrank 50 – Besteck & Vorräte'))
-    .add(mod.corner(1.10, 0.60, 'end', 'Eckschrank 110 zur Halbinsel (Eckauszug)'));
+    .add(mod.corner(1.10, leftCornerBlind(L), 'end', 'Eckschrank 110 zur Halbinsel (Eckauszug)'));
   left.layout();
 
   peninsula(L, [
@@ -301,6 +352,7 @@ export function buildB(R, P0) {
 export function buildC(R, P0) {
   const P = planHeights(P0, R.H);
   const L = new Layout(R, P, VARIANT_META.c);
+  L.angled = P.peninsulaAngle !== 'gerade';
   backRunModern(L);
   const left = L.baseRun({
     id: 'left', label: 'Linke Zeile', origin: [0, NORM.baseDepth], u: [0, 1], n: [1, 0],
@@ -346,9 +398,9 @@ export function buildVariant(id, R, P) {
   }
 }
 
-function arc(pts, cx, cz, r, a0, a1, steps) {
+function arcLocal(pts, ca, cb, r, t0, t1, steps) {
   for (let i = 1; i <= steps; i++) {
-    const a = a0 + (a1 - a0) * (i / steps);
-    pts.push([cx + Math.cos(a) * r, cz + Math.sin(a) * r]);
+    const t = t0 + (t1 - t0) * (i / steps);
+    pts.push([ca + Math.cos(t) * r, cb + Math.sin(t) * r]);
   }
 }

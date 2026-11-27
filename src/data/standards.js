@@ -53,6 +53,7 @@ export const PLAN_DEFAULTS = {
   worktopHeight: 0.91,
   worktopThickness: 0.03,
   upperGap: 0.55,
+  peninsulaAngle: 'gerade', // 'gerade' = 90° zur linken Wand, 'schraeg' = entlang der schrägen Vorderkante (wie heute)
   peninsulaLength: 1.30,
   barOverhang: 0.30,
 };
@@ -60,6 +61,6 @@ export const PLAN_DEFAULTS = {
 export const PLAN_LIMITS = {
   worktopHeight: { min: 0.84, max: 1.02, step: 0.005, label: 'Arbeitshöhe' },
   upperGap: { min: 0.45, max: 0.70, step: 0.01, label: 'Abstand Arbeitsplatte → Oberschrank' },
-  peninsulaLength: { min: 1.00, max: 1.70, step: 0.05, label: 'Halbinsel-Länge (ab linker Wand)' },
+  peninsulaLength: { min: 1.00, max: 1.70, step: 0.01, label: 'Halbinsel-Länge (ab linker Wand)' },
   barOverhang: { min: 0.0, max: 0.45, step: 0.025, label: 'Theken-Überstand Richtung Esszimmer' },
 };

@@ -81,12 +81,11 @@ export class Run {
       m.depth = m.depth ?? this.depth;
       m.back = m.back ?? 0;
       m.run = this;
-      const p0 = this.point(m.s0, m.back);
-      const p1 = this.point(m.s1, m.back + m.depth);
-      m.aabb = {
-        minX: Math.min(p0[0], p1[0]), maxX: Math.max(p0[0], p1[0]),
-        minZ: Math.min(p0[1], p1[1]), maxZ: Math.max(p0[1], p1[1]),
-      };
+      m.corners = [
+        this.point(m.s0, m.back), this.point(m.s1, m.back),
+        this.point(m.s1, m.back + m.depth), this.point(m.s0, m.back + m.depth),
+      ];
+      m.aabb = aabbOf(m.corners);
       m.center = this.point((m.s0 + m.s1) / 2, 0);
       s = m.s1;
     }
@@ -232,12 +231,9 @@ export class Layout {
       }
       // Theken-Überstand
       if (r.overhang > 0) {
-        const p0 = r.point(r.overhangStart, -r.overhang);
-        const p1 = r.point(r.modules.at(-1)?.s1 ?? r.length, 0);
-        list.push({
-          minX: Math.min(p0[0], p1[0]), maxX: Math.max(p0[0], p1[0]),
-          minZ: Math.min(p0[1], p1[1]), maxZ: Math.max(p0[1], p1[1]), id: `${r.id}-overhang`, low: true,
-        });
+        const a1 = r.modules.at(-1)?.s1 ?? r.length;
+        const a0 = r.overhangStart;
+        list.push({ ...aabbOf([r.point(a0, -r.overhang), r.point(a1, -r.overhang), r.point(a1, 0), r.point(a0, 0)]), id: `${r.id}-overhang`, low: true });
       }
     }
     for (const it of this.items) {
@@ -245,6 +241,12 @@ export class Layout {
     }
     return list;
   }
+}
+
+export function aabbOf(pts) {
+  const xs = pts.map((p) => p[0]);
+  const zs = pts.map((p) => p[1]);
+  return { minX: Math.min(...xs), maxX: Math.max(...xs), minZ: Math.min(...zs), maxZ: Math.max(...zs) };
 }
 
 /** Wand-Rahmen: Ursprung, Laufrichtung u, Normale n (in den Raum) */

@@ -3,10 +3,10 @@
 // wie verlässlich ein Maß ist.
 //
 // Blickrichtung für alle Angaben: Man steht im Esszimmer und schaut in die Küche.
-//   - "hinten"  = Rückwand mit Fenster
-//   - "links"   = linke Wand (2902 mm)
-//   - "rechts"  = rechte Wand mit Kühlschrank-Aussparung und Tür zur Speisekammer
-//   - "vorne"   = offene Seite zum Esszimmer
+//   - "hinten"  = Rückwand mit Fenster (Ecken hinten links/rechts sind 90°)
+//   - "links"   = linke Wand (ca. 2,91 m)
+//   - "rechts"  = rechte Wand mit Kühlschrank-Aussparung und Tür zur Speisekammer (ca. 3,42 m)
+//   - "vorne"   = offene Seite zum Esszimmer – läuft SCHRÄG (rechts tiefer als links)
 
 export const STATUS = {
   gemessen: {
@@ -61,13 +61,16 @@ export const MEASUREMENTS = [
     value: 2.30, status: 'gemessen',
   },
   {
-    key: 'leftDepth', group: 'Raum', label: 'Linke Wand: Länge (hinten → vorne)',
-    value: 2.902, status: 'gemessen', note: 'genaues Maß aus den Bauplänen (2902 mm)',
+    key: 'frontWidth', group: 'Raum', label: 'Vorne (Eingang): Breite links → rechts, quer gemessen',
+    value: 2.30, status: 'gemessen', note: 'gleich wie hinten → Seitenwände laufen parallel',
   },
   {
-    key: 'rightDepth', group: 'Raum', label: 'Rechte Wand: Länge gesamt',
-    value: 2.902, status: 'angenommen',
-    note: 'nicht gemessen – vorerst gleich lang wie die linke Wand angenommen',
+    key: 'leftDepth', group: 'Raum', label: 'Linke Wand: Länge (hinten → vorne)',
+    value: 2.91, status: 'gemessen', note: 'nachgemessen ca. 2,91–2,92 m (Bauplan: 2902 mm)',
+  },
+  {
+    key: 'rightDepth', group: 'Raum', label: 'Rechte Wand: Länge gesamt (hinten → vorne)',
+    value: 3.42, status: 'gemessen', note: 'ca. 3,42 m – länger als links, die Vorderkante läuft schräg',
   },
 
   // ---------- Fenster (Rückwand) ----------
@@ -92,14 +95,14 @@ export const MEASUREMENTS = [
     value: 1.40, status: 'geschaetzt', note: '„ungefähr 1,40 m“',
   },
   {
-    key: 'winReveal', group: 'Fenster', label: 'Fensterlaibung: Tiefe innen',
-    value: 0.12, status: 'angenommen',
+    key: 'winReveal', group: 'Fenster', label: 'Fensternische: Wand → Glasscheibe (Tiefe)',
+    value: 0.235, status: 'gemessen', note: 'tiefe Fensterbank als Ablage',
   },
 
-  // ---------- Rechte Wand ----------
+  // ---------- Rechte Wand (von hinten nach vorne) ----------
   {
     key: 'fridgeOffset', group: 'Rechte Wand', label: 'Ecke hinten rechts → Kühlschrank-Aussparung',
-    value: 0.65, status: 'gemessen',
+    value: 0.665, status: 'gemessen', note: 'ca. 66,5 cm',
   },
   {
     key: 'nicheWidth', group: 'Rechte Wand', label: 'Kühlschrank-Aussparung: Breite',
@@ -108,23 +111,35 @@ export const MEASUREMENTS = [
   {
     key: 'nicheDepth', group: 'Rechte Wand', label: 'Kühlschrank-Aussparung: Tiefe (in die Wand hinein)',
     value: 0.60, status: 'angenommen',
-    note: 'nicht gemessen – angenommen, dass der Kühlschrank fast bündig in der Aussparung steht',
+    note: 'noch nicht gemessen – angenommen, dass der Kühlschrank fast bündig in der Aussparung steht',
   },
   {
     key: 'nicheHeight', group: 'Rechte Wand', label: 'Kühlschrank-Aussparung: Höhe',
     value: 2.42, status: 'angenommen', note: 'angenommen: bis zur Decke',
   },
   {
-    key: 'doorGap', group: 'Rechte Wand', label: 'Aussparung → Türöffnung Speisekammer',
-    value: 0.10, status: 'geschaetzt', note: '„ein paar Zentimeter“',
+    key: 'doorGap', group: 'Rechte Wand', label: 'Aussparung → Türrahmen (Außenkante)',
+    value: 0.215, status: 'gemessen', note: 'ca. 21,5 cm',
   },
   {
-    key: 'doorWidth', group: 'Rechte Wand', label: 'Türöffnung Speisekammer: Breite (Mauer)',
-    value: 0.885, status: 'angenommen', note: 'Standard-Innentür (Rohbaumaß 88,5 cm)',
+    key: 'doorFrame', group: 'Rechte Wand', label: 'Türrahmen: Breite (links, rechts, oben)',
+    value: 0.08, status: 'gemessen', note: 'ca. 8 cm; mit Rahmen knapp 83 cm breit',
   },
   {
-    key: 'doorHeight', group: 'Rechte Wand', label: 'Türöffnung Speisekammer: Höhe',
-    value: 2.01, status: 'angenommen', note: 'Standard-Innentür',
+    key: 'doorWidth', group: 'Rechte Wand', label: 'Speisekammertür: Durchgangsbreite (ohne Rahmen)',
+    value: 0.665, status: 'gemessen', note: 'ca. 66,5 cm',
+  },
+  {
+    key: 'doorHeight', group: 'Rechte Wand', label: 'Speisekammertür: Durchgangshöhe (ohne Rahmen)',
+    value: 1.98, status: 'gemessen', note: '198 cm + 8 cm Rahmen oben',
+  },
+  {
+    key: 'restAfterDoor', group: 'Rechte Wand', label: 'Türrahmen (Außenkante) → vorderes Wandende',
+    value: 1.12, status: 'gemessen', note: 'ca. 112 cm – hier sitzen Heizkörper und Regal',
+  },
+  {
+    key: 'radOffset', group: 'Rechte Wand', label: 'Türrahmen → Heizkörper (Anfang)',
+    value: 0.26, status: 'angenommen', note: 'nicht gemessen – Heizkörper mittig im Wandstück angenommen',
   },
   {
     key: 'radWidth', group: 'Rechte Wand', label: 'Heizkörper: Breite',
@@ -136,16 +151,19 @@ export const MEASUREMENTS = [
   },
   {
     key: 'radDepth', group: 'Rechte Wand', label: 'Heizkörper: Tiefe (steht von der Wand ab)',
-    value: 0.10, status: 'angenommen',
+    value: 0.10, status: 'geschaetzt', note: '„ungefähr 10 cm“, bleibt wo er ist',
   },
   {
     key: 'radBottom', group: 'Rechte Wand', label: 'Heizkörper: Abstand zum Boden',
     value: 0.15, status: 'angenommen',
   },
-];
 
-/** Was laut Gespräch "nach der Tür" noch kommt (zur Plausibilitätsprüfung). */
-export const STATED_REST_AFTER_DOOR = 1.0; // „weiß ich nicht, 1 Meter oder so“
+  // ---------- Bestand ----------
+  {
+    key: 'entrancePassage', group: 'Bestand', label: 'Heutiger Durchgang rechts (ganz vorne)',
+    value: 0.90, status: 'gemessen', note: '„knapp 90 cm“ zwischen heutiger Halbinsel und rechter Seite',
+  },
+];
 
 export function defaultMeasurementValues() {
   const v = {};

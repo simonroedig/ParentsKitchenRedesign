@@ -219,7 +219,8 @@ export class Viewer {
     const w = Math.max(1, this.host.clientWidth);
     const h = Math.max(1, this.host.clientHeight);
     const aspect = aspectOverride || w / h;
-    const { W, D, H } = this.R;
+    const { W, H } = this.R;
+    const D = this.R.depthMax;
     let sx;
     let sy;
     if (view === 'grundriss') { sx = W + 1.6; sy = D + 1.9; }
@@ -338,14 +339,16 @@ export class Viewer {
   // Ansichten
   // -------------------------------------------------------------------------
   viewPreset(name) {
-    const { W, D, H } = this.R;
+    const { W, H } = this.R;
+    const D = this.R.depthMax; // vordere Raumkante (rechts, schräg)
+    const Dm = (this.R.D + this.R.DR) / 2;
     switch (name) {
       case 'vorne':
-        return { pos: [W / 2 + 0.15, 1.62, D + 3.1], target: [W / 2, 1.12, 0.7], fov: 50 };
+        return { pos: [W / 2 + 0.15, 1.62, D + 2.7], target: [W / 2, 1.12, 0.7], fov: 50 };
       case 'foto':
-        return { pos: [W - 0.12, 1.68, D + 2.55], target: [W * 0.36, 1.02, D * 0.3], fov: 52 };
+        return { pos: [W - 0.12, 1.68, D + 2.05], target: [W * 0.36, 1.02, Dm * 0.3], fov: 52 };
       case 'grundriss':
-        return { pos: [W / 2, 14, D / 2 + 0.35 + 0.0001], target: [W / 2, 0, D / 2 + 0.35], ortho: true, clip: 'plan' };
+        return { pos: [W / 2, 14, D / 2 + 0.3 + 0.0001], target: [W / 2, 0, D / 2 + 0.3], ortho: true, clip: 'plan' };
       case 'rueckwand':
         return { pos: [W / 2, H / 2, 12], target: [W / 2, H / 2, 0], ortho: true, clip: new THREE.Plane(new THREE.Vector3(0, 0, -1), 0.95) };
       case 'links':
@@ -354,7 +357,7 @@ export class Viewer {
         return { pos: [W - 12, H / 2, D / 2], target: [W, H / 2, D / 2], ortho: true, clip: new THREE.Plane(new THREE.Vector3(1, 0, 0), -(W - 0.95)) };
       case 'uebersicht':
       default:
-        return { pos: [W * 0.86, 4.0, D + 3.85], target: [W * 0.47, 0.62, D * 0.5], fov: 42 };
+        return { pos: [W * 0.86, 4.0, D + 3.4], target: [W * 0.47, 0.62, Dm * 0.52], fov: 42 };
     }
   }
 

@@ -47,7 +47,7 @@ export class WalkControls {
   findStart(R) {
     const cands = [
       [R.W * 0.7, R.D * 0.72], [R.W * 0.7, R.D * 0.55], [R.W * 0.55, R.D * 0.5],
-      [R.W - 0.45, R.D - 0.2], [R.W / 2, R.D + 0.9],
+      [R.W - 0.45, R.DR - 0.3], [R.W / 2, R.depthMax + 0.9],
     ];
     for (const c of cands) if (this.free(c[0], c[1])) return c;
     return cands.at(-1);
@@ -56,9 +56,9 @@ export class WalkControls {
   free(x, z) {
     const R = this.v.R;
     const r = this.radius;
-    if (z < R.D) {
+    if (z < R.frontZ(Math.min(Math.max(x, 0), R.W))) {
       if (x < r || x > R.W - r || z < r) return false;
-    } else if (x < -2.4 || x > R.W + 2.4 || z > R.D + 4.5) return false;
+    } else if (x < -2.4 || x > R.W + 2.4 || z > R.depthMax + 4.5) return false;
     for (const o of this.obstacles) {
       if (x > o.minX - r && x < o.maxX + r && z > o.minZ - r && z < o.maxZ + r) return false;
     }

@@ -4,6 +4,11 @@ import { boxMM } from './geo.js';
 
 export const WALL_T = { back: 0.30, left: 0.24 };
 
+/** Außenwand mit tiefer Fensternische: mind. Nischentiefe + Rahmen */
+export function backWallThickness(R) {
+  return Math.max(WALL_T.back, R.win.reveal + 0.13);
+}
+
 export function rightWallThickness(R) {
   return Math.max(0.175, R.right.niche.depth + 0.115);
 }
@@ -12,7 +17,7 @@ export function buildRoom(R, RM) {
   const root = new THREE.Group();
   root.name = 'room';
   const { W, D, DR, H, win } = R;
-  const TB = WALL_T.back;
+  const TB = backWallThickness(R);
   const TL = WALL_T.left;
   const TR = rightWallThickness(R);
 
@@ -74,8 +79,8 @@ export function buildRoom(R, RM) {
   walls.back.add(back);
 
   if (hasWindow) {
-    const rev = Math.min(R.win.reveal, TB - 0.08);
-    const fz = -rev; // Innenkante Fensterrahmen
+    const rev = Math.min(R.win.reveal, TB - 0.06);
+    const fz = -rev + 0.04; // Innenkante Fensterrahmen (Glas liegt bei −Nischentiefe)
     const fd = 0.075;
     const f = 0.065;
     const wf = new THREE.Group();
@@ -145,22 +150,23 @@ export function buildRoom(R, RM) {
       walls.right.add(boxMM(W, W + TR, 0, H, n.z0, n.z1, RM.wall));
     }
   }
-  // Tür zur Speisekammer
+  // Tür zur Speisekammer: Durchgang (lichte Maße) + 8 cm Rahmen links, rechts, oben
   if (door.z1 > door.z0) {
     const dh = door.h;
+    const fw = door.frame;
     walls.right.add(boxMM(W, W + TR, dh, H, door.z0, door.z1, RM.wall));
     const dg = new THREE.Group();
-    dg.userData.pick = { kind: 'door', title: 'Tür zur Speisekammer' };
+    dg.userData.pick = { kind: 'door', title: `Tür zur Speisekammer (Durchgang ${Math.round(door.w * 1000) / 10} × ${Math.round(dh * 100)} cm)` };
     const fm = RM.doorFrame;
-    const j = 0.03;
+    const j = 0.02;
+    // Zarge in der Laibung
     dg.add(boxMM(W, W + TR, 0, dh, door.z0, door.z0 + j, fm));
     dg.add(boxMM(W, W + TR, 0, dh, door.z1 - j, door.z1, fm));
     dg.add(boxMM(W, W + TR, dh - j, dh, door.z0, door.z1, fm));
-    // Bekleidung küchenseitig
-    const tw = 0.06;
-    dg.add(boxMM(W - 0.012, W, 0, dh + 0.03, door.z0 - 0.03, door.z0 - 0.03 + tw, fm));
-    dg.add(boxMM(W - 0.012, W, 0, dh + 0.03, door.z1 + 0.03 - tw, door.z1 + 0.03, fm));
-    dg.add(boxMM(W - 0.012, W, dh - 0.03, dh + 0.03, door.z0 - 0.03, door.z1 + 0.03, fm));
+    // Rahmen (Bekleidung) auf der Küchenseite
+    dg.add(boxMM(W - 0.014, W, 0, dh + fw, door.frameZ0, door.z0, fm));
+    dg.add(boxMM(W - 0.014, W, 0, dh + fw, door.z1, door.frameZ1, fm));
+    dg.add(boxMM(W - 0.014, W, dh, dh + fw, door.frameZ0, door.frameZ1, fm));
     // Türblatt (angenommen: öffnet in die Speisekammer)
     dg.add(boxMM(W + 0.03, W + 0.07, 0.01, dh - j - 0.003, door.z0 + j + 0.002, door.z1 - j - 0.002, RM.door));
     // Drücker
@@ -248,7 +254,7 @@ export function buildPlanCaps(R, cutY) {
   const mat = new THREE.MeshBasicMaterial({ color: 0x4b4640 });
   const glassMat = new THREE.MeshBasicMaterial({ color: 0x7fb4d6 });
   const { W, D, DR, win } = R;
-  const TB = WALL_T.back;
+  const TB = backWallThickness(R);
   const TL = WALL_T.left;
   const TR = rightWallThickness(R);
   const y = cutY - 0.003; // knapp unter der Schnittebene (sonst flimmert es)
@@ -264,7 +270,7 @@ export function buildPlanCaps(R, cutY) {
   if (y > win.y0 && y < win.y1) {
     slab(-TL, win.x0, -TB, 0);
     slab(win.x1, W + TR, -TB, 0);
-    slab(win.x0, win.x1, -R.win.reveal - 0.06, -R.win.reveal - 0.03, glassMat);
+    slab(win.x0, win.x1, -R.win.reveal - 0.015, -R.win.reveal + 0.015, glassMat);
   } else slab(-TL, W + TR, -TB, 0);
   // links
   slab(-TL, 0, 0, D);

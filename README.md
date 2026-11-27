@@ -35,24 +35,30 @@ Läuft im Browser, auch auf Tablet und Handy.
 
 Einstellungen und eingetragene Maße werden nur im eigenen Browser gespeichert.
 
-## Die Raummaße (Stand: erste Messung)
+## Die Raummaße (Stand: zweite Messung)
 
-Blick vom Esszimmer in die Küche. Raum ist ein „U“, vorne offen.
+Blick vom Esszimmer in die Küche. Raum ist ein „U“, vorne offen. Die Ecken hinten sind 90°,
+die rechte Wand ist aber 51 cm länger als die linke – **die offene Vorderkante läuft schräg**
+(vorne links ≈ 102,5°, vorne rechts ≈ 77,5°, berechnet).
 
 | Maß | Wert | Status |
 | --- | --- | --- |
 | Raumhöhe | 242 cm | gemessen (grob) |
-| Rückwand (Breite) | 230 cm | gemessen |
-| Linke Wand | 290,2 cm | Bauplan |
-| Rechte Wand gesamt | 290,2 cm | **angenommen** |
+| Breite hinten / vorne (quer) | 230 / 230 cm | gemessen → Seitenwände parallel |
+| Linke Wand | ca. 291 cm | gemessen (Bauplan 290,2) |
+| Rechte Wand gesamt | ca. 342 cm | gemessen |
 | Fenster: links / Breite / rechts | 63 / 140 / 17 cm | gemessen – **Summe 220 ≠ 230 cm!** |
 | Fenster: Oberkante → Decke | 33 cm | gemessen |
 | Fenster: Brüstung | ≈ 140 cm | ungefähr → Fensterhöhe berechnet 69 cm |
-| Rechte Wand: Ecke → Kühlschrank-Aussparung | 65 cm | gemessen |
+| Fensternische (Wand → Glas) | 23,5 cm | gemessen (tiefe Fensterbank) |
+| Rechts: Ecke → Kühlschrank-Aussparung | 66,5 cm | gemessen |
 | Kühlschrank-Aussparung Breite | 60 cm | gemessen |
 | Aussparung Tiefe / Höhe | 60 cm / bis Decke | **angenommen** |
-| Aussparung → Tür, Türbreite | ≈ 10 cm, 88,5 cm | ungefähr / Standardtür |
-| Heizkörper | 60 × 60 × 10 cm | **angenommen** |
+| Aussparung → Türrahmen | 21,5 cm | gemessen |
+| Speisekammertür: Durchgang / Rahmen | 66,5 × 198 cm / je 8 cm | gemessen (mit Rahmen ca. 83 cm) |
+| Türrahmen → vorderes Wandende | 112 cm | gemessen |
+| Heizkörper | 10 cm tief, Lage/Breite angenommen | teils angenommen |
+| Heutiger Durchgang vorne rechts | knapp 90 cm | gemessen |
 
 Alle Werte stehen in [`src/data/room.js`](src/data/room.js) – dort werden neue Messungen eingetragen.
 
@@ -72,8 +78,17 @@ npm run build    # statischer Build nach dist/
 
 ## Auf Vercel veröffentlichen
 
-1. Auf [vercel.com](https://vercel.com) mit GitHub anmelden → **Add New… → Project**.
-2. Dieses Repository importieren. Vercel erkennt **Vite** automatisch
-   (Build-Befehl `npm run build`, Ausgabeordner `dist`) – nichts weiter einstellen.
-3. **Deploy** → man bekommt einen Link (z. B. `roedigs-kueche.vercel.app`), den man an die Eltern schicken kann.
-   Jeder neue Commit wird automatisch neu veröffentlicht; Branches bekommen eigene Vorschau-Links.
+1. Auf [vercel.com](https://vercel.com) mit dem GitHub-Konto anmelden (kostenloser „Hobby“-Plan reicht).
+2. **Add New… → Project** → bei „Import Git Repository“ das Repo `ParentsKitchenRedesign` auswählen.
+   Taucht es nicht auf: „Adjust GitHub App Permissions“ und dem Vercel-GitHub-App Zugriff auf das Repo geben.
+3. Einstellungen so lassen – sie stehen schon in `vercel.json`:
+   Framework **Vite**, Build-Befehl `npm run build`, Ausgabeordner `dist`, Root Directory `./`,
+   keine Umgebungsvariablen nötig.
+4. **Deploy** klicken. Nach ca. 1 Minute gibt es eine Adresse wie `parents-kitchen-redesign.vercel.app`.
+   Diese **Produktions-Adresse** an die Eltern schicken – sie ist öffentlich.
+   (Die automatischen Vorschau-Links einzelner Commits verlangen dagegen standardmäßig einen Vercel-Login;
+   das lässt sich unter *Settings → Deployment Protection* abschalten.)
+5. Jeder neue Push auf den Produktions-Branch wird automatisch neu veröffentlicht.
+   Der Produktions-Branch steht unter *Settings → Git → Production Branch* – aktuell ist das der Branch
+   mit dem Code (`claude/rodigs-kitchen-redesign-nhd7bo`, einziger Branch im Repo). Wird später auf
+   `main` gemergt, dort auf `main` umstellen.

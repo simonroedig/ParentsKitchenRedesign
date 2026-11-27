@@ -12,6 +12,14 @@ export const CHECK_COLORS = { ok: '#15803d', warn: '#b45309', bad: '#b91c1c', in
 
 const V = (a) => new THREE.Vector3(a[0], a[1], a[2]);
 
+/** Objekt entsorgen inkl. HTML-Beschriftungen (die bleiben sonst im DOM stehen) */
+export function disposeAnnotation(obj) {
+  obj.traverse((o) => {
+    if (o.isCSS2DObject && o.element?.parentNode) o.element.remove();
+    o.geometry?.dispose?.();
+  });
+}
+
 export class Annotations {
   constructor() {
     this.root = new THREE.Group();
@@ -41,7 +49,7 @@ export class Annotations {
       if (!g) continue;
       for (const child of [...g.children]) {
         g.remove(child);
-        child.traverse((o) => o.geometry?.dispose?.());
+        disposeAnnotation(child);
       }
     }
   }
@@ -139,6 +147,47 @@ export class Annotations {
     if (spec.labelShift) obj.position.add(V(spec.labelShift));
     g.add(obj);
     this.group(spec.cat || 'misc').add(g);
+    return g;
+  }
+
+  /** Winkelbogen auf dem Boden. spec: {cat, center:[x,y,z], from:[x,z], to:[x,z], r, value, status, label} */
+  addAngle(spec) {
+    const [cx, cy, cz] = spec.center;
+    const a0 = Math.atan2(spec.from[1], spec.from[0]);
+    let d = Math.atan2(spec.to[1], spec.to[0]) - a0;
+    while (d < 0) d += Math.PI * 2;
+    const steps = 28;
+    const pts = [];
+    for (let i = 0; i < steps; i++) {
+      const t0 = a0 + (d * i) / steps;
+      const t1 = a0 + (d * (i + 1)) / steps;
+      pts.push(cx + Math.cos(t0) * spec.r, cy, cz + Math.sin(t0) * spec.r, cx + Math.cos(t1) * spec.r, cy, cz + Math.sin(t1) * spec.r);
+    }
+    // Schenkel
+    for (const dir of [spec.from, spec.to]) pts.push(cx, cy, cz, cx + dir[0] * spec.r * 1.25, cy, cz + dir[1] * spec.r * 1.25);
+    const status = spec.status || 'abgeleitet';
+    const color = STATUS[status]?.color || '#334155';
+    const geo = new LineSegmentsGeometry();
+    geo.setPositions(pts);
+    const line = new LineSegments2(geo, this.material(color, { width: 1.6 }));
+    line.raycast = () => {};
+    line.renderOrder = 20;
+    const g = new THREE.Group();
+    g.add(line);
+    const am = a0 + d / 2;
+    const el = document.createElement('div');
+    el.className = `dim-label s-${status}`;
+    el.style.setProperty('--c', color);
+    el.textContent = `${STATUS[status]?.prefix || ''}${spec.value.toLocaleString('de-DE', { maximumFractionDigits: 1 })}°`;
+    el.title = spec.label || '';
+    el.dataset.tip = `${spec.label || 'Winkel'}: ${spec.value.toLocaleString('de-DE', { maximumFractionDigits: 1 })}°`;
+    el.addEventListener('click', (e) => { e.stopPropagation(); this.onLabelClick?.(spec, el); });
+    const obj = new CSS2DObject(el);
+    obj.position.set(cx + Math.cos(am) * spec.r * 0.62, cy, cz + Math.sin(am) * spec.r * 0.62);
+    g.add(obj);
+    g.userData.axis = 'none';
+    g.userData.mid = new THREE.Vector3(cx, cy, cz);
+    this.group(spec.cat || 'raum').add(g);
     return g;
   }
 

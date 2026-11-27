@@ -49,8 +49,10 @@ export function computeChecks(L, opts = {}) {
   // ---------------- Laufwege & Abstände ----------------
   if (back && pen) {
     const z0 = back.depth;
-    const z1 = R.D - pen.depth;
     const x = Math.min(R.W - 0.2, (NORM.baseDepth + pen.length) / 2 + 0.1);
+    // Küchenkante der Halbinsel an dieser Stelle (auch bei schräger Halbinsel)
+    const aK = (x - pen.origin[0] - pen.n[0] * pen.depth) / pen.u[0];
+    const z1 = pen.point(aK, pen.depth)[1];
     const v = z1 - z0;
     add({
       group: 'Laufwege', status: grade(v, RULES.walkway), value: v,
@@ -77,19 +79,28 @@ export function computeChecks(L, opts = {}) {
     });
   }
   if (pen) {
-    const zA = R.D - pen.depth;
-    const zB = R.D + pen.overhang;
+    // engste Stelle zwischen Halbinsel-Ende (Platte/Schränke) und rechter Wand bzw. Heizkörper
     const rad = R.right.radiator;
-    const radHits = R.right.rest.len > 0.15 && rad.z1 > zA && rad.z0 < zB;
-    const xObs = radHits ? R.W - rad.depth : R.W;
-    const v = xObs - pen.length;
-    const zc = radHits ? (Math.max(zA, rad.z0) + Math.min(zB, rad.z1)) / 2 : R.D - 0.3;
-    add({
-      group: 'Laufwege', status: grade(v, RULES.passage), value: v,
-      title: `Durchgang neben der Halbinsel: ${fmtLen(v)}`,
-      detail: `Vom Ende der Halbinsel bis ${radHits ? 'zum Heizkörper' : 'zur rechten Wand'}. Empfohlen mind. ${fmtLen(RULES.passage.min)}, besser ${fmtLen(RULES.passage.ideal)}. Halbinsel-Länge unter „Planung“ einstellbar.`,
-      dim: { a: [pen.length, 0.03, zc], b: [xObs, 0.03, zc] },
-    });
+    const pts = [];
+    for (const wt of L.worktops.filter((w) => w.runId === pen.id)) pts.push(...wt.poly);
+    for (const m of pen.modules) pts.push(...m.corners);
+    let best = null;
+    for (const [px, pz] of pts) {
+      if (pz > R.DR) continue; // vor dem Wandende (Esszimmer) ist Platz
+      const onRad = R.right.rest.len > 0.15 && pz >= rad.z0 - 0.02 && pz <= rad.z1 + 0.02;
+      const xObs = onRad ? R.W - rad.depth : R.W;
+      const gap = xObs - px;
+      if (!best || gap < best.v) best = { v: gap, px, pz, xObs, onRad };
+    }
+    if (best) {
+      const v = best.v;
+      add({
+        group: 'Laufwege', status: grade(v, RULES.passage), value: v,
+        title: `Durchgang neben der Halbinsel: ${fmtLen(v)}`,
+        detail: `Engste Stelle zwischen Halbinsel und ${best.onRad ? 'Heizkörper' : 'rechter Wand'}. Empfohlen mind. ${fmtLen(RULES.passage.min)}, besser ${fmtLen(RULES.passage.ideal)}. Heute sind es vorne ca. ${fmtLen(R.values.entrancePassage)}. Halbinsel-Länge und -Lage unter „Planung“ einstellbar.`,
+        dim: { a: [best.px, 0.03, best.pz], b: [best.xObs, 0.03, best.pz] },
+      });
+    }
   }
 
   // ---------------- Kochfeld ----------------
@@ -113,7 +124,13 @@ export function computeChecks(L, opts = {}) {
         let v = a - reach;
         let label = 'links';
         if (boundary === 'end' && r.continuesAtStart) { v += NORM.baseDepth; boundary = 'corner'; }
-        sides.push({ v, boundary, a0: boundary === 'corner' ? reach - NORM.baseDepth : reach, a1: a, label });
+        let a0 = boundary === 'corner' ? reach - NORM.baseDepth : reach;
+        if (boundary === 'corner' && r.id === 'pen') {
+          // bis zur linken Wand entlang der Kochfeld-Mittellinie (alles Arbeitsplatte)
+          a0 = (0 - r.origin[0] - r.n[0] * bLine) / r.u[0];
+          v = a - a0;
+        }
+        sides.push({ v, boundary, a0, a1: a, label });
       }
       // Richtung Zeilenende
       {

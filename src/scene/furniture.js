@@ -40,6 +40,10 @@ export function buildFurniture(L, M, opts = {}) {
       tag(g, m, run);
       root.add(g);
     }
+    // Schräge Halbinsel: Dreieck vor dem Ende der linken Zeile zum Esszimmer hin verkleiden
+    if (run.backPanel && (run.alpha || 0) > 0.01 && run.start > 0.02) {
+      root.add(panelAt(run, 0, run.start, -0.019, 0, 0, P.carcassTop, M.front));
+    }
     // Seitenwange am Zeilenende (frei sichtbar)
     const last = run.modules.at(-1);
     if (last && run.endPanel) {
@@ -121,11 +125,14 @@ function tag(g, m, run) {
   g.userData.moduleId = m.id;
 }
 
-/** Platte in Zeilenkoordinaten (a: Lauf, b: Tiefe) */
+/** Platte in Zeilenkoordinaten (a: Lauf, b: Tiefe) – funktioniert auch für schräge Zeilen */
 function panelAt(run, a0, a1, b0, b1, y0, y1, mat) {
-  const p0 = run.point(a0, b0);
-  const p1 = run.point(a1, b1);
-  return boxMM(Math.min(p0[0], p1[0]), Math.max(p0[0], p1[0]), y0, y1, Math.min(p0[1], p1[1]), Math.max(p0[1], p1[1]), mat);
+  const c = run.point((a0 + a1) / 2, (b0 + b1) / 2);
+  const g = new THREE.Group();
+  g.add(boxMM(-Math.abs(a1 - a0) / 2, Math.abs(a1 - a0) / 2, y0, y1, -Math.abs(b1 - b0) / 2, Math.abs(b1 - b0) / 2, mat));
+  g.position.set(c[0], 0, c[1]);
+  g.rotation.y = run.theta;
+  return g;
 }
 
 /** Bereich [a0,a1] (relativ zum Modulanfang, in Laufrichtung) → lokales x */
@@ -466,8 +473,10 @@ function stool(it, M) {
 
 function hood(it, R, M) {
   const g = new THREE.Group();
-  g.add(boxMM(it.x - it.w / 2, it.x + it.w / 2, R.H - it.h, R.H, it.z - it.d / 2, it.z + it.d / 2, M.hood));
-  g.add(boxMM(it.x - it.w / 2 + 0.04, it.x + it.w / 2 - 0.04, R.H - it.h - 0.002, R.H - it.h, it.z - it.d / 2 + 0.04, it.z + it.d / 2 - 0.04, M.fridgeGap));
+  g.add(boxMM(-it.w / 2, it.w / 2, R.H - it.h, R.H, -it.d / 2, it.d / 2, M.hood));
+  g.add(boxMM(-it.w / 2 + 0.04, it.w / 2 - 0.04, R.H - it.h - 0.002, R.H - it.h, -it.d / 2 + 0.04, it.d / 2 - 0.04, M.fridgeGap));
+  g.position.set(it.x, 0, it.z);
+  g.rotation.y = it.rot || 0;
   return g;
 }
 
